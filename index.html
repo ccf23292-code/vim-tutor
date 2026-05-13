@@ -1,0 +1,2519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vim Tutor — 交互式 Vim 学习指南</title>
+<style>
+:root {
+  --bg: #1a1b26;
+  --bg-alt: #1f2335;
+  --sidebar-bg: #16161e;
+  --text: #a9b1d6;
+  --text-bright: #c0caf5;
+  --text-dim: #565f89;
+  --accent: #7aa2f7;
+  --accent2: #bb9af7;
+  --green: #9ece6a;
+  --red: #f7768e;
+  --yellow: #e0af68;
+  --blue: #7aa2f7;
+  --cyan: #7dcfff;
+  --orange: #ff9e64;
+  --border: #292e42;
+  --sim-bg: #0d0e14;
+  --sim-cursor: #c0caf5;
+  --mode-normal: #9ece6a;
+  --mode-insert: #7aa2f7;
+  --mode-visual: #bb9af7;
+  --mode-cmd: #e0af68;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  line-height: 1.6;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  width: 280px;
+  min-width: 280px;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-header {
+  padding: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-header h1 {
+  font-size: 1.4em;
+  color: var(--text-bright);
+  font-weight: 700;
+}
+
+.sidebar-header h1 span { color: var(--green); }
+
+.sidebar-header .subtitle {
+  font-size: 0.75em;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 0;
+}
+
+.part-title {
+  padding: 10px 20px 4px;
+  font-size: 0.7em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--accent2);
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.part-title::before {
+  content: '▾';
+  font-size: 0.8em;
+  transition: transform 0.2s;
+  display: inline-block;
+}
+
+.part-title.collapsed::before { transform: rotate(-90deg); }
+
+.chapter-list { list-style: none; }
+
+.chapter-list.hidden { display: none; }
+
+.chapter-list li a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 20px 7px 28px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.85em;
+  transition: all 0.15s;
+  border-left: 3px solid transparent;
+}
+
+.chapter-list li a:hover {
+  background: rgba(255,255,255,0.03);
+  color: var(--text-bright);
+}
+
+.chapter-list li a.active {
+  background: rgba(122,162,247,0.08);
+  color: var(--accent);
+  border-left-color: var(--accent);
+}
+
+.chapter-list li a .check {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--text-dim);
+  font-size: 0.6em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.chapter-list li a.done .check {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--bg);
+}
+
+.sidebar-footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+  font-size: 0.75em;
+  color: var(--text-dim);
+}
+
+.progress-bar {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--green);
+  border-radius: 2px;
+  transition: width 0.3s;
+}
+
+/* ===== MAIN CONTENT ===== */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.topbar {
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-alt);
+}
+
+.topbar h2 {
+  font-size: 1.1em;
+  color: var(--text-bright);
+}
+
+.topbar .badge {
+  font-size: 0.7em;
+  padding: 3px 10px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.badge.basic { background: rgba(158,206,106,0.15); color: var(--green); }
+.badge.intermediate { background: rgba(224,175,104,0.15); color: var(--yellow); }
+.badge.advanced { background: rgba(247,118,142,0.15); color: var(--red); }
+
+.content-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px;
+  max-width: 800px;
+}
+
+.content-area h3 {
+  font-size: 1.3em;
+  color: var(--text-bright);
+  margin: 28px 0 12px;
+}
+
+.content-area h3:first-child { margin-top: 0; }
+
+.content-area p {
+  margin: 8px 0;
+  color: var(--text);
+}
+
+.content-area .tip {
+  background: rgba(122,162,247,0.08);
+  border-left: 3px solid var(--accent);
+  padding: 12px 16px;
+  border-radius: 0 6px 6px 0;
+  margin: 16px 0;
+  font-size: 0.9em;
+}
+
+.content-area .tip strong { color: var(--accent); }
+
+.content-area .warning {
+  background: rgba(224,175,104,0.08);
+  border-left: 3px solid var(--yellow);
+  padding: 12px 16px;
+  border-radius: 0 6px 6px 0;
+  margin: 16px 0;
+  font-size: 0.9em;
+}
+
+.key-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+}
+
+.key-table th {
+  text-align: left;
+  padding: 8px 12px;
+  color: var(--accent);
+  font-size: 0.8em;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--border);
+}
+
+.key-table td {
+  padding: 8px 12px;
+  font-size: 0.9em;
+  border-bottom: 1px solid rgba(41,46,66,0.5);
+}
+
+.key-table td:first-child {
+  font-family: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Consolas', monospace;
+  color: var(--cyan);
+  white-space: nowrap;
+}
+
+.key-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+kbd {
+  font-family: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Consolas', monospace;
+  background: rgba(255,255,255,0.08);
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.9em;
+  color: var(--cyan);
+  border: 1px solid rgba(255,255,255,0.1);
+}
+
+/* ===== SIMULATOR ===== */
+.sim-container {
+  border-top: 1px solid var(--border);
+  background: var(--sim-bg);
+}
+
+.sim-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px;
+  background: var(--bg-alt);
+  border-bottom: 1px solid var(--border);
+}
+
+.sim-header .sim-title {
+  font-size: 0.8em;
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+.sim-header .mode-indicator {
+  font-size: 0.75em;
+  font-weight: 700;
+  padding: 3px 12px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+}
+
+.mode-normal { background: rgba(158,206,106,0.15); color: var(--mode-normal); }
+.mode-insert { background: rgba(122,162,247,0.15); color: var(--mode-insert); }
+.mode-visual { background: rgba(187,154,247,0.15); color: var(--mode-visual); }
+.mode-cmdline { background: rgba(224,175,104,0.15); color: var(--mode-cmd); }
+
+.sim-body {
+  display: flex;
+  font-family: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Consolas', monospace;
+  font-size: 14px;
+  line-height: 1.55;
+  min-height: 180px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.line-numbers {
+  padding: 8px 0;
+  text-align: right;
+  color: var(--text-dim);
+  user-select: none;
+  min-width: 44px;
+  border-right: 1px solid var(--border);
+}
+
+.line-numbers div {
+  padding: 0 10px;
+  height: 21.7px;
+  line-height: 21.7px;
+}
+
+.line-numbers div.active { color: var(--accent); }
+
+.sim-text {
+  flex: 1;
+  padding: 8px 0;
+  position: relative;
+  outline: none;
+}
+
+.sim-text .line {
+  padding: 0 12px;
+  white-space: pre;
+  height: 21.7px;
+  line-height: 21.7px;
+}
+
+.sim-text .line .cursor {
+  background: var(--sim-cursor);
+  color: var(--sim-bg);
+  animation: blink 1s step-end infinite;
+}
+
+@keyframes blink { 50% { opacity: 0; } }
+
+.sim-text .line.visual-range {
+  background: rgba(122,162,247,0.2);
+}
+
+.sim-text .line.search-highlight {
+  background: rgba(224,175,104,0.3);
+}
+
+.sim-cmdline {
+  display: flex;
+  align-items: center;
+  padding: 6px 20px;
+  font-family: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Consolas', monospace;
+  font-size: 13px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-alt);
+}
+
+.sim-cmdline .prompt {
+  color: var(--green);
+  margin-right: 6px;
+}
+
+.sim-cmdline input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--text-bright);
+  font-family: inherit;
+  font-size: inherit;
+  outline: none;
+}
+
+.sim-help {
+  padding: 6px 20px;
+  font-size: 0.7em;
+  color: var(--text-dim);
+  border-top: 1px solid rgba(41,46,66,0.5));
+  background: var(--sim-bg);
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .content-area { padding: 16px; }
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+</style>
+</head>
+<body>
+
+<!-- ===== SIDEBAR ===== -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <h1>Vim <span>Tutor</span></h1>
+    <div class="subtitle">交互式 Vim 学习指南</div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+  <nav class="sidebar-nav" id="sidebarNav"></nav>
+  <div class="sidebar-footer">
+    完成进度: <strong id="progressText">0/22</strong>
+  </div>
+</aside>
+
+<!-- ===== MAIN ===== -->
+<main class="main">
+  <div class="topbar">
+    <h2 id="chapterTitle">认识 Vim</h2>
+    <span class="badge basic" id="chapterBadge">基础</span>
+  </div>
+  <div class="content-area" id="contentArea"></div>
+
+  <!-- ===== SIMULATOR ===== -->
+  <div class="sim-container">
+    <div class="sim-header">
+      <span class="sim-title">▼ 交互式练习区</span>
+      <span class="mode-indicator mode-normal" id="modeIndicator">NORMAL</span>
+    </div>
+    <div class="sim-body">
+      <div class="line-numbers" id="lineNumbers"></div>
+      <div class="sim-text" id="simText" tabindex="0"></div>
+    </div>
+    <div class="sim-cmdline" id="cmdline" style="display:none;">
+      <span class="prompt">:</span>
+      <input type="text" id="cmdInput" placeholder="输入命令...">
+    </div>
+    <div class="sim-help" id="simHelp">
+      试试输入 <kbd>j</kbd> <kbd>k</kbd> 移动光标 | <kbd>i</kbd> 进入插入模式 | <kbd>:</kbd> 进入命令行 | <kbd>Esc</kbd> 返回普通模式
+    </div>
+  </div>
+</main>
+
+<script>
+// ============================================================
+// CHAPTER DATA
+// ============================================================
+const chapters = [
+  // Part 1: 基础入门
+  {
+    part: '第一部分：基础入门',
+    chapters: [
+      {
+        id: 'what-is-vim',
+        title: '认识 Vim — 为什么选择 Vim',
+        level: 'basic',
+        content: `
+<h3>什么是 Vim？</h3>
+<p><kbd>Vim</kbd>（Vi IMproved）是 Unix/Linux 系统上最强大的文本编辑器之一。它是经典编辑器 <kbd>vi</kbd> 的增强版本，由 Bram Moolenaar 于 1991 年发布。</p>
+<p>Vim 的核心理念是：<strong>让你的双手永远不离开键盘</strong>。通过模态编辑（Modal Editing），Vim 将文本输入与文本操作分离，使得编辑效率极高。</p>
+
+<h3>为什么学习 Vim？</h3>
+<table class="key-table">
+  <tr><th>理由</th><th>说明</th></tr>
+  <tr><td>🚀 高效编辑</td><td>无需鼠标，手指不离主键盘区，编辑速度远超传统编辑器</td></tr>
+  <tr><td>🌍 无处不在</td><td>几乎所有的 Linux/Unix 服务器都预装了 Vim</td></tr>
+  <tr><td>🎯 高度可定制</td><td>通过 .vimrc 配置文件，可以打造属于你自己的编辑器</td></tr>
+  <tr><td>🧠 模态编辑思想</td><td>影响了一大批现代编辑器和 IDE（VS Code、JetBrains 都有 Vim 模式）</td></tr>
+  <tr><td>📦 丰富的插件生态</td><td>从代码补全到 Git 集成，成千上万的插件可供选择</td></tr>
+</table>
+
+<div class="tip"><strong>💡 提示：</strong> 学习 Vim 的前几天可能会觉得不习惯，但坚持一周后，你会开始感受到它的强大。大多数 Vim 用户的共识是：学习曲线陡峭，但回报巨大。</div>
+        `
+      },
+      {
+        id: 'modes',
+        title: '模式切换 — Vim 的核心概念',
+        level: 'basic',
+        content: `
+<h3>Vim 的模式</h3>
+<p>Vim 与普通编辑器最大的不同在于它拥有多种<strong>模式（Modes）</strong>。在不同的模式下，相同的按键会产生不同的效果。</p>
+
+<h4>四种主要模式</h4>
+<table class="key-table">
+  <tr><th>模式</th><th>进入方式</th><th>用途</th><th>退出方式</th></tr>
+  <tr><td>普通模式 (Normal)</td><td><kbd>Esc</kbd> / <kbd>Ctrl+[</kbd></td><td>移动光标、执行命令</td><td>—（默认模式）</td></tr>
+  <tr><td>插入模式 (Insert)</td><td><kbd>i</kbd> <kbd>a</kbd> <kbd>o</kbd> <kbd>I</kbd> <kbd>A</kbd> <kbd>O</kbd></td><td>输入文本</td><td><kbd>Esc</kbd></td></tr>
+  <tr><td>可视模式 (Visual)</td><td><kbd>v</kbd> <kbd>V</kbd> <kbd>Ctrl+v</kbd></td><td>选中文本</td><td><kbd>Esc</kbd></td></tr>
+  <tr><td>命令行模式 (Cmd)</td><td><kbd>:</kbd></td><td>执行 Ex 命令</td><td><kbd>Esc</kbd> / 执行完毕</td></tr>
+</table>
+
+<div class="tip"><strong>💡 关键习惯：</strong> 在 Vim 中，你的默认状态应该是<strong>普通模式</strong>。只有在需要输入文字时才进入插入模式，输入完成后立即按 <kbd>Esc</kbd> 返回普通模式。</div>
+
+<h3>在模拟器中练习模式切换</h3>
+<p>在下方的练习区中试试：按 <kbd>i</kbd> 进入插入模式，输入一些文字，然后按 <kbd>Esc</kbd> 返回普通模式。</p>
+        `
+      },
+      {
+        id: 'basic-movement',
+        title: '基本移动 — hjkl 与单词移动',
+        level: 'basic',
+        content: `
+<h3>光标移动</h3>
+<p>在普通模式下，你可以使用以下按键来移动光标，完全不需要方向键：</p>
+
+<h4>基本方向键</h4>
+<table class="key-table">
+  <tr><th>按键</th><th>动作</th><th>记忆方法</th></tr>
+  <tr><td><kbd>h</kbd></td><td>向左移动一个字符</td><td>最左边</td></tr>
+  <tr><td><kbd>j</kbd></td><td>向下移动一行</td><td>看起来像向下的箭头</td></tr>
+  <tr><td><kbd>k</kbd></td><td>向上移动一行</td><td>看起来像向上的箭头</td></tr>
+  <tr><td><kbd>l</kbd></td><td>向右移动一个字符</td><td>最右边</td></tr>
+</table>
+
+<h4>单词级移动</h4>
+<table class="key-table">
+  <tr><th>按键</th><th>动作</th></tr>
+  <tr><td><kbd>w</kbd></td><td>移动到下一个单词的开头 (word)</td></tr>
+  <tr><td><kbd>b</kbd></td><td>移动到上一个单词的开头 (back)</td></tr>
+  <tr><td><kbd>e</kbd></td><td>移动到当前单词的末尾 (end)</td></tr>
+  <tr><td><kbd>W</kbd> <kbd>B</kbd> <kbd>E</kbd></td><td>同上，但以空白符为分隔（忽略标点）</td></tr>
+</table>
+
+<h4>行内移动</h4>
+<table class="key-table">
+  <tr><th>按键</th><th>动作</th></tr>
+  <tr><td><kbd>0</kbd></td><td>移动到行首（第一个字符）</td></tr>
+  <tr><td><kbd>^</kbd></td><td>移动到行首第一个非空白字符</td></tr>
+  <tr><td><kbd>$</kbd></td><td>移动到行尾</td></tr>
+</table>
+
+<div class="tip"><strong>💡 练习建议：</strong> 在模拟器中用 <kbd>h j k l</kbd> 移动光标，禁用方向键，这是养成 Vim 习惯的第一步。</div>
+        `
+      },
+      {
+        id: 'basic-editing',
+        title: '基本编辑 — 插入、删除、复制、粘贴',
+        level: 'basic',
+        content: `
+<h3>进入插入模式</h3>
+<table class="key-table">
+  <tr><th>按键</th><th>动作</th></tr>
+  <tr><td><kbd>i</kbd></td><td>在光标前插入 (insert)</td></tr>
+  <tr><td><kbd>a</kbd></td><td>在光标后插入 (append)</td></tr>
+  <tr><td><kbd>I</kbd></td><td>在行首插入</td></tr>
+  <tr><td><kbd>A</kbd></td><td>在行尾插入</td></tr>
+  <tr><td><kbd>o</kbd></td><td>在下方新建一行并插入 (open below)</td></tr>
+  <tr><td><kbd>O</kbd></td><td>在上方新建一行并插入 (open above)</td></tr>
+</table>
+
+<h3>删除操作</h3>
+<table class="key-table">
+  <tr><th>按键</th><th>动作</th></tr>
+  <tr><td><kbd>x</kbd></td><td>删除光标所在字符</td></tr>
+  <tr><td><kbd>X</kbd></td><td>删除光标前的字符 (Backspace)</td></tr>
+  <tr><td><kbd>dd</kbd></td><td>删除整行</td></tr>
+  <tr><td><kbd>dw</kbd></td><td>删除一个单词</td></tr>
+  <tr><td><kbd>d$</kbd> / <kbd>D</kbd></td><td>删除到行尾</td></tr>
+  <tr><td><kbd>d0</kbd></td><td>删除到行首</td></tr>
+  <tr><td><kbd>3dd</kbd></td><td>删除 3 行（数字 + 命令）</td></tr>
+</table>
+
+<h3>复制与粘贴</h3>
+<table class="key-table">
+  <tr><th>按键</th><th>动作</th></tr>
+  <tr><td><kbd>yy</kbd></td><td>复制整行 (yank)</td></tr>
+  <tr><td><kbd>yw</kbd></td><td>复制一个单词</td></tr>
+  <tr><td><kbd>p</kbd></td><td>在光标后粘贴 (paste)</td></tr>
+  <tr><td><kbd>P</kbd></td><td>在光标前粘贴</td></tr>
+</table>
+
+<h3>撤销与重做</h3>
+<table class="key-table">
+  <tr><th>按键</th><th>动作</th></tr>
+  <tr><td><kbd>u</kbd></td><td>撤销 (undo)</td></tr>
+  <tr><td><kbd>Ctrl+r</kbd></td><td>重做 (redo)</td></tr>
+</table>
+        `
+      },
+      {
+        id: 'save-and-quit',
+        title: '保存与退出 — :w :q :wq',
+        level: 'basic',
+        content: `
+<h3>文件操作命令</h3>
+<p>这些命令在<strong>普通模式</strong>下输入 <kbd>:</kbd> 进入命令行模式后执行：</p>
+
+<table class="key-table">
+  <tr><th>命令</th><th>作用</th></tr>
+  <tr><td><kbd>:w</kbd></td><td>保存文件 (write)</td></tr>
+  <tr><td><kbd>:q</kbd></td><td>退出 Vim (quit)</td></tr>
+  <tr><td><kbd>:wq</kbd></td><td>保存并退出</td></tr>
+  <tr><td><kbd>:q!</kbd></td><td>强制退出（不保存修改）</td></tr>
+  <tr><td><kbd>:wq!</kbd></td><td>强制保存并退出</td></tr>
+  <tr><td><kbd>:x</kbd></td><td>保存并退出（同 :wq，但只在有修改时才写入）</td></tr>
+  <tr><td><kbd>ZZ</kbd></td><td>保存并退出（普通模式下，无需输入冒号）</td></tr>
+  <tr><td><kbd>ZQ</kbd></td><td>强制退出不保存（普通模式下）</td></tr>
+  <tr><td><kbd>:e filename</kbd></td><td>打开（编辑）另一个文件</td></tr>
+  <tr><td><kbd>:w filename</kbd></td><td>另存为指定文件</td></tr>
+</table>
+
+<div class="warning"><strong>⚠️ 经典笑话：</strong> 每个 Vim 新手遇到的第一个问题就是——"我该如何退出 Vim？" 答案很简单：按 <kbd>Esc</kbd> 确保回到普通模式，然后输入 <kbd>:q</kbd> 回车。Stack Overflow 上有超过一百万次关于这个问题的访问量！</div>
+        `
+      }
+    ]
+  },
+  // Part 2: 进阶操作
+  {
+    part: '第二部分：进阶操作',
+    chapters: [
+      {
+        id: 'efficient-movement',
+        title: '高效移动 — f t % 与跳转',
+        level: 'intermediate',
+        content: `
+<h3>字符查找移动</h3>
+<p>在当前行内快速跳转到指定字符：</p>
+<table class="key-table">
+  <tr><th>按键</th><th>动作</th></tr>
+  <tr><td><kbd>f{char}</kbd></td><td>向前查找并跳转到字符 {char} (find)</td></tr>
+  <tr><td><kbd>F{char}</kbd></td><td>向后查找并跳转到字符 {char}</td></tr>
+  <tr><td><kbd>t{char}</kbd></td><td>向前查找并跳转到字符 {char} 前 (till)</td></tr>
+  <tr><td><kbd>T{char}</kbd></td><td>向后查找并跳转到字符 {char} 前</td></tr>
+  <tr><td><kbd>;</kbd></td><td>重复上一次的 f/t/F/T 查找</td></tr>
+  <tr><td><kbd>,</kbd></td><td>反向重复上一次的 f/t/F/T 查找</td></tr>
+</table>
+
+<h3>括号与段落跳转</h3>
+<table class="key-table">
+  <tr><th>按键</th><th>动作</th></tr>
+  <tr><td><kbd>%</kbd></td><td>在匹配的括号/引号之间跳转</td></tr>
+  <tr><td><kbd>{</kbd></td><td>跳转到上一个空行（段落开头）</td></tr>
+  <tr><td><kbd>}</kbd></td><td>跳转到下一个空行（段落结尾）</td></tr>
+  <tr><td><kbd>gg</kbd></td><td>跳转到文件开头</td></tr>
+  <tr><td><kbd>G</kbd></td><td>跳转到文件末尾</td></tr>
+  <tr><td><kbd>:42</kbd></td><td>跳转到第 42 行</td></tr>
+  <tr><td><kbd>Ctrl+d</kbd></td><td>向下翻半页 (down)</td></tr>
+  <tr><td><kbd>Ctrl+u</kbd></td><td>向上翻半页 (up)</td></tr>
+  <tr><td><kbd>Ctrl+f</kbd></td><td>向下翻整页 (forward)</td></tr>
+  <tr><td><kbd>Ctrl+b</kbd></td><td>向上翻整页 (back)</td></tr>
+</table>
+
+<div class="tip"><strong>💡 威力组合：</strong> <kbd>f</kbd> 和 <kbd>t</kbd> 是最常用也最高效的行内移动方式。比如在一行代码中想跳到某个引号处，<kbd>f"</kbd> 比按几十次 <kbd>l</kbd> 快得多。</div>
+        `
+      },
+      {
+        id: 'search-and-replace',
+        title: '搜索与替换 — / ? :s 和正则',
+        level: 'intermediate',
+        content: `
+<h3>搜索</h3>
+<table class="key-table">
+  <tr><th>命令</th><th>作用</th></tr>
+  <tr><td><kbd>/pattern</kbd></td><td>向前搜索 pattern</td></tr>
+  <tr><td><kbd>?pattern</kbd></td><td>向后搜索 pattern</td></tr>
+  <tr><td><kbd>n</kbd></td><td>跳转到下一个匹配项</td></tr>
+  <tr><td><kbd>N</kbd></td><td>跳转到上一个匹配项</td></tr>
+  <tr><td><kbd>*</kbd></td><td>搜索光标所在的单词（向前）</td></tr>
+  <tr><td><kbd>#</kbd></td><td>搜索光标所在的单词（向后）</td></tr>
+  <tr><td><kbd>:nohl</kbd></td><td>清除搜索高亮</td></tr>
+</table>
+
+<h3>替换</h3>
+<table class="key-table">
+  <tr><th>命令</th><th>作用</th></tr>
+  <tr><td><kbd>:s/old/new</kbd></td><td>替换当前行第一个 old</td></tr>
+  <tr><td><kbd>:s/old/new/g</kbd></td><td>替换当前行所有 old</td></tr>
+  <tr><td><kbd>:%s/old/new/g</kbd></td><td>替换整个文件中的所有 old</td></tr>
+  <tr><td><kbd>:%s/old/new/gc</kbd></td><td>替换整个文件中的 old，每次询问确认</td></tr>
+  <tr><td><kbd>:5,12s/old/new/g</kbd></td><td>替换第 5 到 12 行中的 old</td></tr>
+</table>
+
+<h4>替换标志</h4>
+<p><kbd>g</kbd> 全局替换每行的所有匹配 | <kbd>c</kbd> 每次确认 | <kbd>i</kbd> 忽略大小写 | <kbd>I</kbd> 区分大小写</p>
+
+<div class="tip"><strong>💡 实用技巧：</strong> <kbd>:set hls</kbd>（hlsearch）可以高亮所有搜索结果；<kbd>:set incsearch</kbd> 可以在输入搜索词时实时预览匹配。推荐在 .vimrc 中同时启用这两个选项。</div>
+        `
+      },
+      {
+        id: 'visual-mode',
+        title: '可视模式 — 字符/行/块选择',
+        level: 'intermediate',
+        content: `
+<h3>三种可视模式</h3>
+<table class="key-table">
+  <tr><th>按键</th><th>模式</th><th>说明</th></tr>
+  <tr><td><kbd>v</kbd></td><td>字符可视 (character-wise)</td><td>逐字符选择</td></tr>
+  <tr><td><kbd>V</kbd></td><td>行可视 (line-wise)</td><td>逐行选择</td></tr>
+  <tr><td><kbd>Ctrl+v</kbd></td><td>块可视 (block-wise)</td><td>矩形区域选择</td></tr>
+</table>
+
+<h3>在可视模式中可以做什么</h3>
+<table class="key-table">
+  <tr><th>操作</th><th>示例</th></tr>
+  <tr><td>删除选中</td><td>选中后按 <kbd>d</kbd> 或 <kbd>x</kbd></td></tr>
+  <tr><td>复制选中</td><td>选中后按 <kbd>y</kbd></td></tr>
+  <tr><td>修改选中</td><td>选中后按 <kbd>c</kbd> 进入插入模式</td></tr>
+  <tr><td>大小写转换</td><td><kbd>U</kbd> 转大写 / <kbd>u</kbd> 转小写 / <kbd>~</kbd> 翻转</td></tr>
+  <tr><td>缩进调整</td><td><kbd>&gt;</kbd> 增加缩进 / <kbd>&lt;</kbd> 减少缩进</td></tr>
+  <tr><td>块插入</td><td>Ctrl+v 选多行 → <kbd>I</kbd> 输入 → <kbd>Esc</kbd>，所选行首同步插入</td></tr>
+  <tr><td>块追加</td><td>Ctrl+v 选多行 → <kbd>A</kbd> 输入 → <kbd>Esc</kbd>，所选行尾同步追加</td></tr>
+</table>
+
+<div class="tip"><strong>💡 块可视是神器：</strong> <kbd>Ctrl+v</kbd> 进入块选择模式后，可以纵向选择一列文本。这对编辑 CSV 文件、给代码批量加注释等操作极为方便。</div>
+        `
+      },
+      {
+        id: 'registers',
+        title: '寄存器 — 多个剪贴板',
+        level: 'intermediate',
+        content: `
+<h3>Vim 的寄存器系统</h3>
+<p>Vim 不像普通编辑器只有一个剪贴板，它提供了<strong>多个寄存器（Registers）</strong>来存储不同的内容。</p>
+
+<h4>常用寄存器</h4>
+<table class="key-table">
+  <tr><th>寄存器</th><th>用途</th><th>示例</th></tr>
+  <tr><td><kbd>""</kbd></td><td>默认（无名）寄存器</td><td>所有 d/c/s/x/y 操作都存在这里</td></tr>
+  <tr><td><kbd>"0</kbd></td><td>复制专用寄存器</td><td>y 操作的内容存于此</td></tr>
+  <tr><td><kbd>"1-9</kbd></td><td>删除历史</td><td>最近 9 次删除的内容（类似删除历史）</td></tr>
+  <tr><td><kbd>"a-z</kbd></td><td>命名寄存器</td><td>"ayy 复制一行到寄存器 a</td></tr>
+  <tr><td><kbd>"+</kbd></td><td>系统剪贴板</td><td>"+yy 复制到系统剪贴板</td></tr>
+  <tr><td><kbd>"*</kbd></td><td>选择剪贴板（X11）</td><td>鼠标选中的内容</td></tr>
+  <tr><td><kbd>"%</kbd></td><td>当前文件名</td><td>在插入模式 Ctrl+r % 粘贴文件名</td></tr>
+  <tr><td><kbd>"/</kbd></td><td>上次搜索的模式</td><td>存储最近的搜索关键词</td></tr>
+</table>
+
+<h3>使用命名寄存器</h3>
+<p>格式：<kbd>"{register}{command}</kbd></p>
+<ul style="margin:8px 0 8px 20px; color:var(--text);">
+  <li><kbd>"ayy</kbd> — 复制当前行到寄存器 a</li>
+  <li><kbd>"ap</kbd> — 粘贴寄存器 a 的内容</li>
+  <li><kbd>"Ayy</kbd> — 追加当前行到寄存器 a（大写 = 追加而非覆盖）</li>
+</ul>
+
+<p>查看所有寄存器：<kbd>:registers</kbd> 或 <kbd>:reg a b c</kbd></p>
+        `
+      },
+      {
+        id: 'macros',
+        title: '宏录制 — q 与 @',
+        level: 'intermediate',
+        content: `
+<h3>宏：Vim 的自动化神器</h3>
+<p>宏可以录制一系列操作，然后在需要的地方<strong>重复播放</strong>。这是 Vim 最强大的功能之一。</p>
+
+<h4>基本流程</h4>
+<table class="key-table">
+  <tr><th>步骤</th><th>按键</th><th>说明</th></tr>
+  <tr><td>1. 开始录制</td><td><kbd>q{register}</kbd></td><td>将后续操作录入指定寄存器，如 qa 开始录制到寄存器 a</td></tr>
+  <tr><td>2. 执行操作</td><td>—</td><td>正常进行编辑操作，Vim 会记录一切</td></tr>
+  <tr><td>3. 停止录制</td><td><kbd>q</kbd></td><td>再次按 q 停止录制</td></tr>
+  <tr><td>4. 播放宏</td><td><kbd>@{register}</kbd></td><td>如 @a 播放寄存器 a 中的宏</td></tr>
+  <tr><td>5. 重复播放</td><td><kbd>@@</kbd></td><td>重复最近一次的 @ 命令</td></tr>
+  <tr><td>6. 批量执行</td><td><kbd>10@a</kbd></td><td>将宏 a 执行 10 次</td></tr>
+</table>
+
+<h4>实用示例</h4>
+<p>假设你需要给以下每一行添加 HTML 标签：</p>
+<pre style="background:var(--bg); padding:12px; border-radius:6px; color:var(--text); margin:8px 0;">
+apple
+banana
+cherry
+</pre>
+<p>操作步骤：</p>
+<ol style="margin:8px 0 8px 20px; color:var(--text);">
+  <li><kbd>qa</kbd> — 开始录制到寄存器 a</li>
+  <li><kbd>I&lt;li&gt;</kbd> — 行首插入 &lt;li&gt;</li>
+  <li><kbd>A&lt;/li&gt;</kbd> — 行尾追加 &lt;/li&gt;</li>
+  <li><kbd>j</kbd> — 移到下一行</li>
+  <li><kbd>q</kbd> — 停止录制</li>
+  <li><kbd>2@a</kbd> — 对剩余两行执行宏</li>
+</ol>
+
+<div class="tip"><strong>💡 宏的威力：</strong> 结合查找命令 / 和宏，你可以对复杂文本进行批量处理。每次宏执行都能包含搜索跳转、替换、寄存器操作等任意组合。编辑宏内容可以用 <kbd>:let @a='新内容'</kbd> 或粘贴到文档编辑后再 <kbd>"ay$</kbd> 存回寄存器。</div>
+        `
+      }
+    ]
+  },
+  // Part 3: 窗口与工作流
+  {
+    part: '第三部分：窗口与工作流',
+    chapters: [
+      {
+        id: 'splits',
+        title: '分割窗口 — :sp :vs Ctrl-w',
+        level: 'intermediate',
+        content: `
+<h3>窗口分割</h3>
+<p>Vim 允许你将编辑器分割成多个窗口，同时查看或编辑不同文件：</p>
+
+<table class="key-table">
+  <tr><th>命令</th><th>作用</th></tr>
+  <tr><td><kbd>:sp</kbd> / <kbd>:split</kbd></td><td>水平分割窗口（当前文件）</td></tr>
+  <tr><td><kbd>:sp filename</kbd></td><td>水平分割并打开指定文件</td></tr>
+  <tr><td><kbd>:vs</kbd> / <kbd>:vsplit</kbd></td><td>垂直分割窗口</td></tr>
+  <tr><td><kbd>:vs filename</kbd></td><td>垂直分割并打开指定文件</td></tr>
+  <tr><td><kbd>:new</kbd></td><td>新建水平窗口（空文件）</td></tr>
+  <tr><td><kbd>:vnew</kbd></td><td>新建垂直窗口（空文件）</td></tr>
+</table>
+
+<h3>窗口间导航</h3>
+<table class="key-table">
+  <tr><th>按键</th><th>动作</th></tr>
+  <tr><td><kbd>Ctrl+w h</kbd></td><td>移动到左侧窗口</td></tr>
+  <tr><td><kbd>Ctrl+w j</kbd></td><td>移动到下方窗口</td></tr>
+  <tr><td><kbd>Ctrl+w k</kbd></td><td>移动到上方窗口</td></tr>
+  <tr><td><kbd>Ctrl+w l</kbd></td><td>移动到右侧窗口</td></tr>
+  <tr><td><kbd>Ctrl+w w</kbd></td><td>循环切换到下一个窗口</td></tr>
+</table>
+
+<h3>窗口大小调整</h3>
+<table class="key-table">
+  <tr><th>按键</th><th>动作</th></tr>
+  <tr><td><kbd>Ctrl+w +</kbd></td><td>增加窗口高度</td></tr>
+  <tr><td><kbd>Ctrl+w -</kbd></td><td>减少窗口高度</td></tr>
+  <tr><td><kbd>Ctrl+w &gt;</kbd></td><td>增加窗口宽度</td></tr>
+  <tr><td><kbd>Ctrl+w &lt;</kbd></td><td>减少窗口宽度</td></tr>
+  <tr><td><kbd>Ctrl+w =</kbd></td><td>使所有窗口等大</td></tr>
+  <tr><td><kbd>:resize N</kbd></td><td>设置窗口高度为 N 行</td></tr>
+  <tr><td><kbd>:vertical resize N</kbd></td><td>设置窗口宽度为 N 列</td></tr>
+</table>
+
+<div class="tip"><strong>💡 效率建议：</strong> 在 .vimrc 中给 Ctrl+w 加映射可以简化操作：<code>nnoremap &lt;C-h&gt; &lt;C-w&gt;h</code> 这样就可以用 Ctrl+h 直接跳转到左侧窗口。</div>
+        `
+      },
+      {
+        id: 'tabs',
+        title: '标签页 — :tabnew :tabn',
+        level: 'intermediate',
+        content: `
+<h3>标签页管理</h3>
+<p>标签页（Tabs）是窗口的容器，每个标签页可以包含多个分割窗口：</p>
+
+<table class="key-table">
+  <tr><th>命令</th><th>作用</th></tr>
+  <tr><td><kbd>:tabnew</kbd> / <kbd>:tabe</kbd></td><td>新建标签页</td></tr>
+  <tr><td><kbd>:tabnew filename</kbd></td><td>在新标签页中打开文件</td></tr>
+  <tr><td><kbd>:tabc</kbd></td><td>关闭当前标签页 (tabclose)</td></tr>
+  <tr><td><kbd>:tabo</kbd></td><td>关闭所有其他标签页 (tabonly)</td></tr>
+  <tr><td><kbd>gt</kbd></td><td>切换到下一个标签页</td></tr>
+  <tr><td><kbd>gT</kbd></td><td>切换到上一个标签页</td></tr>
+  <tr><td><kbd>3gt</kbd></td><td>跳转到第 3 个标签页</td></tr>
+  <tr><td><kbd>:tabmove N</kbd></td><td>将当前标签页移动到第 N 个位置</td></tr>
+  <tr><td><kbd>:tabdo command</kbd></td><td>在所有标签页执行命令</td></tr>
+</table>
+
+<div class="warning"><strong>⚠️ 注意：</strong> 在 Vim 中，标签页通常比窗口和缓冲区用得少。很多 Vim 老手认为"Buffer + Split"比 Tabs 更高效。标签页更适合用于不同上下文（比如一个工作区写代码，另一个写文档）。</div>
+        `
+      },
+      {
+        id: 'buffers',
+        title: '缓冲区 — :ls :b :bn',
+        level: 'intermediate',
+        content: `
+<h3>缓冲区（Buffers）</h3>
+<p>缓冲区是文件在内存中的副本。在 Vim 中，你可以同时打开多个文件，每个文件对应一个缓冲区：</p>
+
+<table class="key-table">
+  <tr><th>命令</th><th>作用</th></tr>
+  <tr><td><kbd>:ls</kbd> / <kbd>:buffers</kbd></td><td>列出所有缓冲区</td></tr>
+  <tr><td><kbd>:b N</kbd></td><td>切换到编号为 N 的缓冲区</td></tr>
+  <tr><td><kbd>:b filename</kbd></td><td>切换到指定文件名的缓冲区（支持 Tab 补全）</td></tr>
+  <tr><td><kbd>:bn</kbd></td><td>切换到下一个缓冲区 (bnext)</td></tr>
+  <tr><td><kbd>:bp</kbd></td><td>切换到上一个缓冲区 (bprevious)</td></tr>
+  <tr><td><kbd>:bd</kbd></td><td>删除当前缓冲区 (bdelete)</td></tr>
+  <tr><td><kbd>:%bd</kbd></td><td>删除所有缓冲区</td></tr>
+  <tr><td><kbd>:bufdo cmd</kbd></td><td>在所有缓冲区中执行命令</td></tr>
+  <tr><td><kbd>Ctrl+^</kbd></td><td>切换到上一个编辑的缓冲区（非常有用的快捷键）</td></tr>
+</table>
+
+<h4>缓冲区状态标志 (:ls 输出)</h4>
+<table class="key-table">
+  <tr><th>标志</th><th>含义</th></tr>
+  <tr><td><kbd>%</kbd></td><td>当前可见的缓冲区</td></tr>
+  <tr><td><kbd>#</kbd></td><td>轮换缓冲区（Ctrl+^ 会切换到的）</td></tr>
+  <tr><td><kbd>a</kbd></td><td>活跃的（当前加载并可见）</td></tr>
+  <tr><td><kbd>h</kbd></td><td>隐藏的（在后台，不显示）</td></tr>
+  <tr><td><kbd>+</kbd></td><td>有未保存的修改</td></tr>
+</table>
+
+<div class="tip"><strong>💡 效率建议：</strong> 安装一个模糊查找插件（如 fzf.vim 或 telescope.nvim）可以极大地提升缓冲区切换的效率。但即使没有插件，<kbd>:b</kbd> + 部分文件名 + Tab 补全也已经很好用。</div>
+        `
+      },
+      {
+        id: 'folding',
+        title: '折叠 — 隐藏代码块',
+        level: 'intermediate',
+        content: `
+<h3>代码折叠</h3>
+<p>折叠允许你将部分内容隐藏起来，便于浏览大型文件：</p>
+
+<h4>折叠方法 (:set foldmethod=...)</h4>
+<table class="key-table">
+  <tr><th>方法</th><th>说明</th></tr>
+  <tr><td><kbd>manual</kbd></td><td>手动创建折叠</td></tr>
+  <tr><td><kbd>indent</kbd></td><td>基于缩进自动折叠</td></tr>
+  <tr><td><kbd>syntax</kbd></td><td>基于语法自动折叠（需要语法文件支持）</td></tr>
+  <tr><td><kbd>marker</kbd></td><td>基于标记（如 {{{ }}}）折叠</td></tr>
+  <tr><td><kbd>expr</kbd></td><td>基于自定义表达式折叠</td></tr>
+  <tr><td><kbd>diff</kbd></td><td>在 diff 模式下折叠未改动的文本</td></tr>
+</table>
+
+<h4>折叠命令</h4>
+<table class="key-table">
+  <tr><th>按键</th><th>动作</th></tr>
+  <tr><td><kbd>zc</kbd></td><td>关闭当前折叠 (close)</td></tr>
+  <tr><td><kbd>zo</kbd></td><td>打开当前折叠 (open)</td></tr>
+  <tr><td><kbd>za</kbd></td><td>切换当前折叠 (toggle)</td></tr>
+  <tr><td><kbd>zM</kbd></td><td>关闭所有折叠</td></tr>
+  <tr><td><kbd>zR</kbd></td><td>打开所有折叠</td></tr>
+  <tr><td><kbd>zf{motion}</kbd></td><td>手动创建折叠 (fold)</td></tr>
+  <tr><td><kbd>zd</kbd></td><td>删除当前折叠</td></tr>
+</table>
+
+<div class="tip"><strong>💡 推荐设置：</strong> 在 .vimrc 中添加 <code>set foldmethod=indent</code> 和 <code>set foldlevelstart=99</code>（打开文件时所有折叠默认展开），对大多数编程语言都很友好。</div>
+        `
+      }
+    ]
+  },
+  // Part 4: Vimscript
+  {
+    part: '第四部分：Vimscript 基础',
+    chapters: [
+      {
+        id: 'vimrc-basics',
+        title: '基本配置 — set 选项大全',
+        level: 'basic',
+        content: `
+<h3>.vimrc 配置文件</h3>
+<p>Vim 的行为由 <kbd>.vimrc</kbd>（Linux/Mac）或 <kbd>_vimrc</kbd>（Windows）文件控制。这是一个 Vimscript 文件，位于你的用户目录下。</p>
+
+<h4>推荐的基本配置</h4>
+<pre style="background:var(--bg); padding:12px; border-radius:6px; color:var(--text); margin:8px 0; overflow-x:auto;">
+" 基础设置
+set number            " 显示行号
+set relativenumber    " 显示相对行号
+set cursorline        " 高亮当前行
+set showcmd           " 显示正在输入的命令
+set showmode          " 显示当前模式
+set wildmenu          " 命令行补全菜单
+
+" 缩进设置
+set autoindent        " 自动缩进
+set smartindent       " 智能缩进
+set expandtab         " 将 Tab 转换为空格
+set tabstop=4         " Tab 宽度为 4
+set shiftwidth=4      " 缩进宽度为 4
+set softtabstop=4     " 编辑时 Tab 算 4 个空格
+
+" 搜索设置
+set hlsearch          " 高亮搜索结果
+set incsearch         " 实时搜索预览
+set ignorecase        " 搜索忽略大小写
+set smartcase         " 有大写字母时区分大小写
+
+" 其他
+set mouse=a           " 启用鼠标支持
+set clipboard=unnamed " 使用系统剪贴板
+set history=1000      " 历史记录条数
+set undofile          " 持久化撤销历史
+</pre>
+
+<div class="tip"><strong>💡 查看当前设置：</strong> <kbd>:set</kbd> 查看所有非默认选项；<kbd>:set all</kbd> 查看所有选项；<kbd>:set {option}?</kbd> 查看某个选项的当前值；<kbd>:help 'option'</kbd> 查看选项的文档（注意引号）。</div>
+        `
+      },
+      {
+        id: 'mappings',
+        title: '映射 — map noremap leader',
+        level: 'intermediate',
+        content: `
+<h3>键盘映射</h3>
+<p>映射（Mapping）允许你自定义按键行为，是 Vim 高度可定制的核心机制：</p>
+
+<h4>映射命令</h4>
+<table class="key-table">
+  <tr><th>命令</th><th>作用域</th><th>推荐?</th></tr>
+  <tr><td><kbd>:map</kbd></td><td>普通 + 可视 + 操作符等待模式</td><td>❌</td></tr>
+  <tr><td><kbd>:nmap</kbd></td><td>仅普通模式</td><td>❌</td></tr>
+  <tr><td><kbd>:noremap</kbd></td><td>普通 + 可视 + 操作符（非递归）</td><td>❌</td></tr>
+  <tr><td><kbd>:nnoremap</kbd></td><td>仅普通模式（非递归）</td><td>✅ 推荐</td></tr>
+  <tr><td><kbd>:inoremap</kbd></td><td>仅插入模式（非递归）</td><td>✅ 推荐</td></tr>
+  <tr><td><kbd>:vnoremap</kbd></td><td>仅可视模式（非递归）</td><td>✅ 推荐</td></tr>
+  <tr><td><kbd>:cnoremap</kbd></td><td>仅命令行模式（非递归）</td><td>✅ 推荐</td></tr>
+</table>
+
+<div class="warning"><strong>⚠️ 重要：</strong> 始终优先使用 <kbd>*noremap</kbd> 系列命令（非递归映射），除非你有特定理由需要递归映射（<kbd>*map</kbd>）。递归映射会导致映射链中的其他映射也生效，引发难以调试的意外行为。</div>
+
+<h3>Leader 键</h3>
+<p>Leader 键是自定义快捷键的前缀，默认是 <kbd>\\</kbd>，但大多数用户改为 <kbd>Space</kbd> 或 <kbd>,</kbd>：</p>
+<pre style="background:var(--bg); padding:12px; border-radius:6px; color:var(--text); margin:8px 0;">
+let mapleader = " "          " 设置 Leader 为空格键
+nnoremap &lt;leader&gt;w :w&lt;CR&gt;    " 空格+w 保存文件
+nnoremap &lt;leader&gt;q :q&lt;CR&gt;    " 空格+q 退出
+nnoremap &lt;leader&gt;h :nohl&lt;CR&gt; " 空格+h 清除搜索高亮
+</pre>
+
+<div class="tip"><strong>💡 映射检查：</strong> <kbd>:map</kbd> 列出所有映射；<kbd>:verbose map &lt;key&gt;</kbd> 查看某个键被哪个文件映射了（调试用）。</div>
+        `
+      },
+      {
+        id: 'variables-functions',
+        title: '变量与函数 — Vimscript 编程',
+        level: 'advanced',
+        content: `
+<h3>变量类型与作用域</h3>
+<table class="key-table">
+  <tr><th>前缀</th><th>作用域</th><th>示例</th></tr>
+  <tr><td><kbd>g:</kbd></td><td>全局变量</td><td><code>let g:my_var = "hello"</code></td></tr>
+  <tr><td><kbd>s:</kbd></td><td>脚本局部变量</td><td><code>let s:count = 0</code></td></tr>
+  <tr><td><kbd>l:</kbd></td><td>函数局部变量</td><td><code>let l:temp = 42</code></td></tr>
+  <tr><td><kbd>a:</kbd></td><td>函数参数</td><td><code>a:name</code></td></tr>
+  <tr><td><kbd>b:</kbd></td><td>缓冲区局部</td><td><code>let b:filetype = 'vim'</code></td></tr>
+  <tr><td><kbd>w:</kbd></td><td>窗口局部</td><td><code>let w:status = 'ok'</code></td></tr>
+  <tr><td><kbd>t:</kbd></td><td>标签页局部</td><td><code>let t:title = 'main'</code></td></tr>
+  <tr><td><kbd>v:</kbd></td><td>Vim 预定义变量</td><td><code>v:version</code> <code>v:count</code></td></tr>
+</table>
+
+<h3>定义函数</h3>
+<pre style="background:var(--bg); padding:12px; border-radius:6px; color:var(--text); margin:8px 0; overflow-x:auto;">
+" 定义一个函数
+function! s:Greet(name)
+  echo "Hello, " . a:name . "!"
+  return "done"
+endfunction
+
+" 调用函数
+:call s:Greet("Vim")
+
+" 带范围的函数（在选中的行上执行）
+function! s:LineCount() range
+  echo a:lastline - a:firstline + 1 . " lines"
+endfunction
+</pre>
+
+<h3>条件与循环</h3>
+<pre style="background:var(--bg); padding:12px; border-radius:6px; color:var(--text); margin:8px 0; overflow-x:auto;">
+" 条件
+if has('nvim')
+  echo "Running Neovim"
+elseif v:version >= 800
+  echo "Running Vim 8+"
+else
+  echo "Older Vim"
+endif
+
+" 循环
+for item in ['a', 'b', 'c']
+  echo item
+endfor
+
+while i < 10
+  let i += 1
+endwhile
+</pre>
+
+<div class="tip"><strong>💡 调试技巧：</strong> <kbd>:scriptnames</kbd> 列出所有已加载的脚本；<kbd>:function</kbd> 列出所有函数；<kbd>:verbose function FuncName</kbd> 查看函数定义位置。在脚本中加入 <code>echom "debug: " . var</code> 然后用 <kbd>:messages</kbd> 查看输出。</div>
+        `
+      },
+      {
+        id: 'autocommands',
+        title: '自动命令 — autocommands',
+        level: 'advanced',
+        content: `
+<h3>自动命令 (Autocommands)</h3>
+<p>自动命令允许你在特定<strong>事件</strong>发生时自动执行命令：</p>
+
+<h4>基本语法</h4>
+<pre style="background:var(--bg); padding:12px; border-radius:6px; color:var(--text); margin:8px 0;">
+:autocmd {event} {pattern} {command}
+</pre>
+
+<h4>常用事件</h4>
+<table class="key-table">
+  <tr><th>事件</th><th>触发时机</th></tr>
+  <tr><td><kbd>BufRead</kbd></td><td>读取文件时</td></tr>
+  <tr><td><kbd>BufWrite</kbd></td><td>写入文件时</td></tr>
+  <tr><td><kbd>BufNewFile</kbd></td><td>创建新文件时</td></tr>
+  <tr><td><kbd>FileType</kbd></td><td>检测到文件类型时</td></tr>
+  <tr><td><kbd>BufEnter</kbd></td><td>进入缓冲区时</td></tr>
+  <tr><td><kbd>BufLeave</kbd></td><td>离开缓冲区时</td></tr>
+  <tr><td><kbd>VimEnter</kbd></td><td>Vim 启动完成后</td></tr>
+  <tr><td><kbd>VimLeave</kbd></td><td>退出 Vim 前</td></tr>
+  <tr><td><kbd>TextChanged</kbd></td><td>文本被修改时</td></tr>
+  <tr><td><kbd>CursorMoved</kbd></td><td>光标移动时（频繁触发，慎用）</td></tr>
+  <tr><td><kbd>InsertEnter</kbd></td><td>进入插入模式时</td></tr>
+  <tr><td><kbd>InsertLeave</kbd></td><td>离开插入模式时</td></tr>
+</table>
+
+<h4>实用示例</h4>
+<pre style="background:var(--bg); padding:12px; border-radius:6px; color:var(--text); margin:8px 0; overflow-x:auto;">
+" 针对不同文件类型设置缩进
+autocmd FileType python setlocal shiftwidth=4 tabstop=4
+autocmd FileType javascript setlocal shiftwidth=2 tabstop=2
+autocmd FileType go setlocal noexpandtab tabstop=4
+
+" 在编辑 .vimrc 后自动重新加载
+autocmd BufWritePost .vimrc source %
+
+" 自动回到上次编辑的位置
+autocmd BufReadPost *
+  \\ if line("'\\"") > 1 && line("'\\"") <= line("$") |
+  \\   exe "normal! g'\\"" |
+  \\ endif
+</pre>
+
+<div class="tip"><strong>💡 使用 augroup：</strong> 将自动命令放在 <code>augroup</code> 中，并用 <code>autocmd!</code> 清除旧命令，可以防止重复加载 .vimrc 时自动命令累积。查看所有自动命令：<kbd>:autocmd</kbd>。</div>
+        `
+      }
+    ]
+  },
+  // Part 5: 进阶主题
+  {
+    part: '第五部分：进阶主题',
+    chapters: [
+      {
+        id: 'text-objects',
+        title: '文本对象 — iw i" i( aw',
+        level: 'advanced',
+        content: `
+<h3>文本对象 (Text Objects)</h3>
+<p>文本对象是 Vim 中非常强大但容易被初学者忽视的概念。它们让你可以对<strong>语义单元</strong>（一个单词、一个括号内的内容等）进行高效操作。</p>
+
+<h4>语法格式</h4>
+<p><kbd>{operator}{i|a}{text-object}</kbd></p>
+<p><kbd>i</kbd> = inside（内部） | <kbd>a</kbd> = around（包含边界）</p>
+
+<h4>常用文本对象</h4>
+<table class="key-table">
+  <tr><th>对象</th><th>i（内部）</th><th>a（包含边界）</th></tr>
+  <tr><td>单词</td><td><kbd>iw</kbd> — 仅单词</td><td><kbd>aw</kbd> — 单词+空格</td></tr>
+  <tr><td>单词(大写)</td><td><kbd>iW</kbd> — 仅大词</td><td><kbd>aW</kbd> — 大词+空格</td></tr>
+  <tr><td>句子</td><td><kbd>is</kbd> — 句子内容</td><td><kbd>as</kbd> — 句子+空格</td></tr>
+  <tr><td>段落</td><td><kbd>ip</kbd> — 段落内容</td><td><kbd>ap</kbd> — 段落+空行</td></tr>
+  <tr><td>() 括号</td><td><kbd>i(</kbd> 或 <kbd>i)</kbd> — 括号内</td><td><kbd>a(</kbd> 或 <kbd>a)</kbd> — 含括号</td></tr>
+  <tr><td>[] 方括号</td><td><kbd>i[</kbd> 或 <kbd>i]</kbd></td><td><kbd>a[</kbd> 或 <kbd>a]</kbd></td></tr>
+  <tr><td>{} 花括号</td><td><kbd>i{</kbd> 或 <kbd>iB</kbd></td><td><kbd>a{</kbd> 或 <kbd>aB</kbd></td></tr>
+  <tr><td>"" 双引号</td><td><kbd>i"</kbd> — 引号内</td><td><kbd>a"</kbd> — 含引号</td></tr>
+  <tr><td>'' 单引号</td><td><kbd>i'</kbd> — 引号内</td><td><kbd>a'</kbd> — 含引号</td></tr>
+  <tr><td>标签</td><td><kbd>it</kbd> — 标签内</td><td><kbd>at</kbd> — 含标签</td></tr>
+</table>
+
+<h4>使用示例</h4>
+<ul style="margin:8px 0 8px 20px; color:var(--text);">
+  <li><kbd>ciw</kbd> — 删除当前单词并进入插入模式 (change inner word)</li>
+  <li><kbd>ci"</kbd> — 修改引号内的内容</li>
+  <li><kbd>da(</kbd> — 删除包含括号在内的全部内容</li>
+  <li><kbd>yap</kbd> — 复制整个段落</li>
+  <li><kbd>di{</kbd> — 删除花括号内部的所有内容</li>
+  <li><kbd>viw</kbd> — 选中当前单词</li>
+</ul>
+
+<div class="tip"><strong>💡 这是你该学会的最重要的技能之一：</strong> 文本对象配合 <kbd>c</kbd>（change）、<kbd>d</kbd>（delete）、<kbd>y</kbd>（yank）、<kbd>v</kbd>（visual select）操作符，让你能以极高的语义级别编辑代码。一旦掌握，你会奇怪以前没有它怎么活过来的。</div>
+        `
+      },
+      {
+        id: 'global-command',
+        title: '全局命令 — :g :v',
+        level: 'advanced',
+        content: `
+<h3>:global 命令 — Vim 的瑞士军刀</h3>
+<p><kbd>:g</kbd>（global）命令对匹配模式的所有行执行命令。<kbd>:v</kbd>（invert global）则对<strong>不匹配</strong>的行执行命令。</p>
+
+<h4>基本语法</h4>
+<pre style="background:var(--bg); padding:12px; border-radius:6px; color:var(--text); margin:8px 0;">
+:g/pattern/command     " 对匹配 pattern 的每一行执行 command
+:v/pattern/command     " 对不匹配 pattern 的每一行执行 command
+</pre>
+
+<h4>常用示例</h4>
+<table class="key-table">
+  <tr><th>命令</th><th>作用</th></tr>
+  <tr><td><kbd>:g/pattern/d</kbd></td><td>删除所有匹配 pattern 的行</td></tr>
+  <tr><td><kbd>:v/pattern/d</kbd></td><td>删除所有不匹配 pattern 的行（保留匹配行）</td></tr>
+  <tr><td><kbd>:g/^$/d</kbd></td><td>删除所有空行</td></tr>
+  <tr><td><kbd>:g/^\s*$/d</kbd></td><td>删除所有空白行（含空格）</td></tr>
+  <tr><td><kbd>:g/pattern/m$</kbd></td><td>将匹配行移到文件末尾</td></tr>
+  <tr><td><kbd>:g/pattern/t$</kbd></td><td>复制匹配行到文件末尾 (copy)</td></tr>
+  <tr><td><kbd>:g/pattern/norm @a</kbd></td><td>对匹配行执行宏 a</td></tr>
+  <tr><td><kbd>:g/pattern/s/old/new/g</kbd></td><td>在匹配行内执行替换</td></tr>
+  <tr><td><kbd>:g/pattern/&gt;&gt;</kbd></td><td>给匹配行增加一层缩进</td></tr>
+</table>
+
+<h4>:g 与 :norm 的强强联合</h4>
+<pre style="background:var(--bg); padding:12px; border-radius:6px; color:var(--text); margin:8px 0;">
+" 给所有注释行增加一个 # 号
+:g/^[^#]/norm I#
+
+" 将所有 TODO 行移动到文件末尾
+:g/TODO/m$
+</pre>
+
+<div class="warning"><strong>⚠️ 注意：</strong> <kbd>:g</kbd> 的默认范围是整个文件（%）。使用前建议先预览匹配结果：<kbd>:g/pattern/p</kbd> 或用 <kbd>:g/pattern/#</kbd> 显示行号。</div>
+        `
+      },
+      {
+        id: 'quickfix',
+        title: '快速修复 — Quickfix 列表',
+        level: 'advanced',
+        content: `
+<h3>Quickfix 列表</h3>
+<p>Quickfix 列表是 Vim 中用于跟踪<strong>错误、搜索、诊断结果</strong>的特殊缓冲区，最常用于编译和代码检查：</p>
+
+<h4>Quickfix 核心命令</h4>
+<table class="key-table">
+  <tr><th>命令</th><th>作用</th></tr>
+  <tr><td><kbd>:make</kbd></td><td>执行编译（调用 makeprg），结果自动填充 quickfix</td></tr>
+  <tr><td><kbd>:copen</kbd></td><td>打开 quickfix 窗口</td></tr>
+  <tr><td><kbd>:cclose</kbd></td><td>关闭 quickfix 窗口</td></tr>
+  <tr><td><kbd>:cnext</kbd> / <kbd>:cn</kbd></td><td>跳到下一个错误</td></tr>
+  <tr><td><kbd>:cprev</kbd> / <kbd>:cp</kbd></td><td>跳到上一个错误</td></tr>
+  <tr><td><kbd>:cfirst</kbd> / <kbd>:cfir</kbd></td><td>跳到第一个错误</td></tr>
+  <tr><td><kbd>:clast</kbd> / <kbd>:cla</kbd></td><td>跳到最后一个错误</td></tr>
+  <tr><td><kbd>:cc N</kbd></td><td>跳到第 N 个错误</td></tr>
+  <tr><td><kbd>:grep pattern</kbd></td><td>搜索，结果填充 quickfix</td></tr>
+  <tr><td><kbd>:vimgrep /pattern/ **/*.js</kbd></td><td>在多文件中搜索</td></tr>
+</table>
+
+<h4>Location 列表</h4>
+<p>Location 列表与 quickfix 类似，但<strong>每个窗口有独立的 location 列表</strong>：</p>
+<table class="key-table">
+  <tr><th>命令</th><th>作用</th></tr>
+  <tr><td><kbd>:lopen</kbd></td><td>打开 location 列表窗口</td></tr>
+  <tr><td><kbd>:lnext</kbd> / <kbd>:lne</kbd></td><td>跳到下一个位置</td></tr>
+  <tr><td><kbd>:lgrep pattern</kbd></td><td>搜索并填充 location 列表</td></tr>
+</table>
+
+<div class="tip"><strong>💡 现代用法：</strong> 虽然 quickfix 诞生于 make+gcc 的时代，但在现代开发中它同样强大。搭配 <kbd>:vimgrep</kbd> 或 LSP 诊断输出，quickfix 能让你高效地在代码的"问题点"之间跳转。许多现代插件（如 vim-dispatch）进一步增强了 quickfix 的能力。</div>
+        `
+      },
+      {
+        id: 'plugins',
+        title: '插件管理 — 扩展 Vim 的能力',
+        level: 'advanced',
+        content: `
+<h3>插件管理器</h3>
+<p>现代 Vim/Neovim 社区有多种插件管理器：</p>
+
+<table class="key-table">
+  <tr><th>管理器</th><th>特点</th></tr>
+  <tr><td>vim-plug</td><td>轻量、快速、异步安装，最受欢迎的 Vim 插件管理器</td></tr>
+  <tr><td>lazy.nvim</td><td>Neovim 专用，支持懒加载、性能优秀</td></tr>
+  <tr><td>packer.nvim</td><td>Neovim 专用，功能全面</td></tr>
+  <tr><td>Vundle</td><td>老牌管理器，已较少使用</td></tr>
+  <tr><td>built-in packages</td><td>Vim 8+ 内置的插件管理 (:help packages)</td></tr>
+</table>
+
+<h4>vim-plug 快速入门</h4>
+<pre style="background:var(--bg); padding:12px; border-radius:6px; color:var(--text); margin:8px 0; overflow-x:auto;">
+" 安装 vim-plug（只需一次）
+" curl -fLo ~/.vim/autoload/plug.vim --create-dirs \\
+"   https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
+
+call plug#begin('~/.vim/plugged')
+
+" 外观
+Plug 'morhetz/gruvbox'            " 配色主题
+Plug 'vim-airline/vim-airline'    " 状态栏美化
+
+" 效率工具
+Plug 'preservim/nerdtree'         " 文件树
+Plug 'junegunn/fzf.vim'           " 模糊搜索
+Plug 'tpope/vim-commentary'       " 快速注释 (gcc)
+
+" Git 集成
+Plug 'tpope/vim-fugitive'         " Git 操作
+
+" LSP / 代码补全
+Plug 'neoclide/coc.nvim', {'branch': 'release'}
+
+call plug#end()
+</pre>
+
+<h4>推荐插件精选</h4>
+<table class="key-table">
+  <tr><th>插件</th><th>用途</th></tr>
+  <tr><td>vim-sandwich / vim-surround</td><td>快速添加/修改/删除包围符（括号、引号、标签）</td></tr>
+  <tr><td>vim-commentary</td><td>gcc 注释/取消注释一行</td></tr>
+  <tr><td>NERDTree</td><td>侧边栏文件浏览器</td></tr>
+  <tr><td>fzf.vim / telescope.nvim</td><td>模糊查找文件、缓冲区、标签等</td></tr>
+  <tr><td>vim-fugitive</td><td>Git 深度集成（:Gdiff :Gblame :Gcommit）</td></tr>
+  <tr><td>coc.nvim</td><td>LSP 客户端，提供智能补全、诊断、跳转</td></tr>
+  <tr><td>undotree</td><td>可视化撤销历史树</td></tr>
+  <tr><td>vim-gitgutter</td><td>行号旁显示 Git 改动标记 (+/-/~)</td></tr>
+</table>
+
+<div class="warning"><strong>⚠️ 提醒：</strong> 初学 Vim 时不要急于安装大量插件。先掌握 Vim 的核心功能，然后根据需要逐步添加插件。过度依赖插件会阻碍你学习 Vim 本身的强大功能。</div>
+        `
+      }
+    ]
+  },
+  // Part 6: 实用技巧
+  {
+    part: '第六部分：实用技巧合集',
+    chapters: [
+      {
+        id: 'tips-basics',
+        title: '实用技巧 — 效率倍增器',
+        level: 'basic',
+        content: `
+<h3>日常使用技巧</h3>
+
+<h4>重复操作</h4>
+<table class="key-table">
+  <tr><th>按键</th><th>作用</th></tr>
+  <tr><td><kbd>.</kbd></td><td>重复上一次的编辑操作（Vim 最强大的按键之一）</td></tr>
+  <tr><td><kbd>5.</kbd></td><td>重复上一次编辑操作 5 次</td></tr>
+  <tr><td><kbd>@:</kbd></td><td>重复上一次命令行命令</td></tr>
+  <tr><td><kbd>@@</kbd></td><td>重复上一次的 @ 命令</td></tr>
+</table>
+
+<h4>快速编辑</h4>
+<table class="key-table">
+  <tr><th>按键</th><th>作用</th></tr>
+  <tr><td><kbd>~</kbd></td><td>翻转光标处字符的大小写</td></tr>
+  <tr><td><kbd>g~w</kbd></td><td>翻转一个单词的大小写</td></tr>
+  <tr><td><kbd>guw</kbd></td><td>将一个单词转为小写</td></tr>
+  <tr><td><kbd>gUw</kbd></td><td>将一个单词转为大写</td></tr>
+  <tr><td><kbd>J</kbd></td><td>将下一行合并到当前行末尾</td></tr>
+  <tr><td><kbd>gJ</kbd></td><td>合并行但保留空格</td></tr>
+  <tr><td><kbd>r{char}</kbd></td><td>替换光标处字符为 {char}</td></tr>
+  <tr><td><kbd>R</kbd></td><td>进入替换模式（覆盖模式）</td></tr>
+</table>
+
+<h4>数字的力量</h4>
+<p>几乎所有 Vim 命令都可以在前面加数字表示重复次数：</p>
+<ul style="margin:8px 0 8px 20px; color:var(--text);">
+  <li><kbd>5j</kbd> — 向下移动 5 行</li>
+  <li><kbd>3dd</kbd> — 删除 3 行</li>
+  <li><kbd>10x</kbd> — 删除 10 个字符</li>
+  <li><kbd>4yy</kbd> — 复制 4 行</li>
+</ul>
+        `
+      },
+      {
+        id: 'tips-advanced',
+        title: '进阶技巧 — 专业用户必备',
+        level: 'advanced',
+        content: `
+<h3>高级编辑技巧</h3>
+
+<h4>与 Shell 交互</h4>
+<table class="key-table">
+  <tr><th>命令</th><th>作用</th></tr>
+  <tr><td><kbd>:!{cmd}</kbd></td><td>执行外部命令（如 :!ls）</td></tr>
+  <tr><td><kbd>:r !{cmd}</kbd></td><td>读取命令输出并插入到光标下方</td></tr>
+  <tr><td><kbd>:%!{cmd}</kbd></td><td>将整个文件通过管道传给外部命令</td></tr>
+  <tr><td><kbd>:w !{cmd}</kbd></td><td>将缓冲区内容发送给外部命令</td></tr>
+  <tr><td><kbd>!!{cmd}</kbd></td><td>当前行通过管道传给命令</td></tr>
+  <tr><td><kbd>:sh</kbd></td><td>启动一个子 Shell（exit 返回 Vim）</td></tr>
+  <tr><td><kbd>Ctrl+z</kbd></td><td>挂起 Vim 到后台（fg 返回）</td></tr>
+</table>
+
+<h4>拼写检查</h4>
+<table class="key-table">
+  <tr><th>命令</th><th>作用</th></tr>
+  <tr><td><kbd>:set spell</kbd></td><td>开启拼写检查</td></tr>
+  <tr><td><kbd>]s</kbd></td><td>跳到下一个拼写错误</td></tr>
+  <tr><td><kbd>[s</kbd></td><td>跳到上一个拼写错误</td></tr>
+  <tr><td><kbd>z=</kbd></td><td>查看拼写建议列表</td></tr>
+  <tr><td><kbd>zg</kbd></td><td>将当前单词加入词典 (good)</td></tr>
+  <tr><td><kbd>zw</kbd></td><td>将当前单词标记为错误 (wrong)</td></tr>
+</table>
+
+<h4>diff 模式</h4>
+<table class="key-table">
+  <tr><th>命令</th><th>作用</th></tr>
+  <tr><td><kbd>vim -d a.txt b.txt</kbd></td><td>对比两个文件的差异</td></tr>
+  <tr><td><kbd>:diffthis</kbd></td><td>将当前窗口加入 diff</td></tr>
+  <tr><td><kbd>:diffoff</kbd></td><td>关闭 diff 模式</td></tr>
+  <tr><td><kbd>]c</kbd></td><td>跳到下一个差异块</td></tr>
+  <tr><td><kbd>[c</kbd></td><td>跳到上一个差异块</td></tr>
+  <tr><td><kbd>dp</kbd></td><td>将当前差异推送到另一侧 (diff put)</td></tr>
+  <tr><td><kbd>do</kbd></td><td>从另一侧获取差异 (diff obtain)</td></tr>
+</table>
+
+<h4>其他宝藏功能</h4>
+<ul style="margin:8px 0 8px 20px; color:var(--text);">
+  <li><kbd>ga</kbd> — 显示光标处字符的 ASCII/Unicode 编码</li>
+  <li><kbd>g Ctrl+g</kbd> — 统计字数/行数/字符数/字节数</li>
+  <li><kbd>:retab</kbd> — 将所有制表符转换为空格（或反向）</li>
+  <li><kbd>:set list</kbd> — 显示不可见字符（Tab、换行等）</li>
+  <li><kbd>ctrl+a</kbd> / <kbd>ctrl+x</kbd> — 对光标处的数字进行加/减运算</li>
+  <li><kbd>:r!date</kbd> — 插入当前日期时间</li>
+</ul>
+        `
+      }
+    ]
+  }
+];
+
+// ============================================================
+// APP STATE
+// ============================================================
+const state = {
+  mode: 'normal',       // normal | insert | visual | visual-line | cmdline
+  textLines: [
+    'The quick brown fox',
+    'jumps over the lazy dog.',
+    '',
+    'Vim is a powerful text editor.',
+    'Learning Vim takes time, but it\'s worth it.',
+    '',
+    'Practice makes perfect.',
+    'Happy editing with Vim!',
+    '',
+    'Use h j k l to move around.',
+    'Press i to insert text here.',
+    'Try dd to delete a line, yy to copy.',
+    'Use :w to save and :q to quit.',
+  ],
+  cursor: { row: 0, col: 0 },
+  cursorColHint: 0,     // desired column for vertical movement
+  visualStart: null,    // {row, col} or null
+  yankBuffer: [],
+  lastSearch: '',
+  searchHighlights: [],
+  undoStack: [],
+  redoStack: [],
+  completedChapters: JSON.parse(localStorage.getItem('vim-tutor-done') || '{}'),
+  activeChapter: 'what-is-vim'
+};
+
+// ============================================================
+// INITIALIZATION
+// ============================================================
+function init() {
+  buildSidebar();
+  navigateTo(state.activeChapter);
+  renderSimulator();
+  updateProgress();
+  document.getElementById('simText').focus();
+
+  // Keyboard handler
+  document.getElementById('simText').addEventListener('keydown', handleKey);
+
+  // Sidebar collapse toggle
+  document.querySelectorAll('.part-title').forEach(el => {
+    el.addEventListener('click', () => {
+      el.classList.toggle('collapsed');
+      el.nextElementSibling.classList.toggle('hidden');
+    });
+  });
+}
+
+// ============================================================
+// SIDEBAR
+// ============================================================
+function buildSidebar() {
+  const nav = document.getElementById('sidebarNav');
+  let html = '';
+  chapters.forEach(part => {
+    html += `<div class="part-title">${part.part}</div>`;
+    html += '<ul class="chapter-list">';
+    part.chapters.forEach(ch => {
+      const done = state.completedChapters[ch.id] ? ' done' : '';
+      const active = ch.id === state.activeChapter ? ' active' : '';
+      const checkContent = state.completedChapters[ch.id] ? '✓' : '';
+      html += `<li><a href="#${ch.id}" class="${done}${active}" data-id="${ch.id}">
+        <span class="check">${checkContent}</span>${ch.title}
+      </a></li>`;
+    });
+    html += '</ul>';
+  });
+  nav.innerHTML = html;
+
+  nav.querySelectorAll('a').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      const id = a.dataset.id;
+      navigateTo(id);
+      state.completedChapters[id] = true;
+      saveProgress();
+      buildSidebar();
+      updateProgress();
+    });
+  });
+}
+
+function navigateTo(id) {
+  state.activeChapter = id;
+  let found = null;
+  chapters.forEach(part => {
+    const ch = part.chapters.find(c => c.id === id);
+    if (ch) found = ch;
+  });
+
+  if (!found) return;
+
+  document.getElementById('chapterTitle').textContent = found.title;
+  const badge = document.getElementById('chapterBadge');
+  badge.textContent = found.level === 'basic' ? '基础' : found.level === 'intermediate' ? '进阶' : '高级';
+  badge.className = 'badge ' + found.level;
+
+  document.getElementById('contentArea').innerHTML = found.content;
+
+  // Update simulator hint based on chapter
+  updateSimHelp(id);
+}
+
+function updateSimHelp(id) {
+  const hints = {
+    'what-is-vim': '试试 <kbd>h j k l</kbd> 移动光标 | 感受一下模态编辑',
+    'modes': '按 <kbd>i</kbd> 进入插入模式输入文字 | <kbd>Esc</kbd> 返回普通模式 | <kbd>v</kbd> 进入可视模式',
+    'basic-movement': '用 <kbd>h j k l</kbd> 移动 | <kbd>w</kbd> 跳单词 | <kbd>0</kbd> 行首 <kbd>$</kbd> 行尾',
+    'basic-editing': '<kbd>i</kbd> 插入 | <kbd>x</kbd> 删除字符 | <kbd>dd</kbd> 删除行 | <kbd>yy p</kbd> 复制粘贴 | <kbd>u</kbd> 撤销',
+    'save-and-quit': '按 <kbd>:</kbd> 进入命令行 | 试试输入 <kbd>:w</kbd> 保存 | <kbd>:q</kbd> 退出',
+    'efficient-movement': '<kbd>w b e</kbd> 单词移动 | <kbd>f{char}</kbd> 查找字符 | <kbd>gg G</kbd> 文件首尾',
+    'search-and-replace': '按 <kbd>/</kbd> 搜索文本 | <kbd>n N</kbd> 跳转结果 | <kbd>*</kbd> 搜索光标词',
+    'visual-mode': '<kbd>v</kbd> 字符选择 | <kbd>V</kbd> 行选择 | <kbd>Ctrl+v</kbd> 块选择 | 选中后按 <kbd>d y c</kbd>',
+    'registers': '<kbd>"ayy</kbd> 复制到寄存器a | <kbd>"ap</kbd> 粘贴寄存器a（模拟器暂不完全支持）',
+    'macros': '<kbd>qa...q</kbd> 录制宏 | <kbd>@a</kbd> 播放宏 | <kbd>@@</kbd> 重复（模拟器暂不完全支持）',
+    'splits': '此部分主要为窗口概念，在模拟器中练习基础移动和编辑即可',
+    'tabs': '此部分主要为标签页概念，在模拟器中练习基础操作即可',
+    'buffers': '此部分主要为缓冲区概念，在模拟器中练习基础操作即可',
+    'folding': '此部分主要为折叠概念，在模拟器中练习基础操作即可',
+    'vimrc-basics': '在模拟器中练习基础编辑，打造你的 .vimrc 配置文件',
+    'mappings': '在模拟器中练习基础操作，思考和设计你的自定义映射',
+    'variables-functions': '此部分为 Vimscript 编程概念，可在 Vim 中实践',
+    'autocommands': '此部分为 Vimscript 高级概念，可在 Vim 中实践',
+    'text-objects': '<kbd>ciw</kbd> 修改单词 | <kbd>di"</kbd> 删除引号内 | <kbd>ya(</kbd> 复制括号内容 | <kbd>dap</kbd> 删除段落',
+    'global-command': '在模拟器中用基础编辑命令，了解 :g 的概念',
+    'quickfix': '此部分为 Vim 工作流概念，可在 Vim 中实践',
+    'plugins': '先掌握基础，再按需添加插件',
+    'tips-basics': '<kbd>.</kbd> 重复上次操作 | <kbd>~</kbd> 翻转大小写 | <kbd>J</kbd> 合并行 | 数字+命令',
+    'tips-advanced': '<kbd>ga</kbd> 查看编码 | <kbd>ctrl+a/x</kbd> 加减数字 | 在 Vim 中试试吧'
+  };
+  document.getElementById('simHelp').innerHTML = hints[id] || '试试输入 <kbd>j</kbd> <kbd>k</kbd> 移动光标 | <kbd>i</kbd> 进入插入模式 | <kbd>:</kbd> 进入命令行';
+}
+
+// ============================================================
+// PROGRESS
+// ============================================================
+function saveProgress() {
+  localStorage.setItem('vim-tutor-done', JSON.stringify(state.completedChapters));
+}
+
+function updateProgress() {
+  const flat = [];
+  chapters.forEach(p => p.chapters.forEach(c => flat.push(c.id)));
+  const done = flat.filter(id => state.completedChapters[id]).length;
+  const pct = Math.round((done / flat.length) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = done + '/' + flat.length;
+}
+
+// ============================================================
+// SIMULATOR RENDERING
+// ============================================================
+function renderSimulator() {
+  const textEl = document.getElementById('simText');
+  const lnEl = document.getElementById('lineNumbers');
+  const modeEl = document.getElementById('modeIndicator');
+
+  // Mode indicator
+  const modeMap = {
+    normal: ['NORMAL', 'mode-normal'],
+    insert: ['INSERT', 'mode-insert'],
+    visual: ['VISUAL', 'mode-visual'],
+    'visual-line': ['VISUAL LINE', 'mode-visual'],
+    cmdline: ['COMMAND', 'mode-cmdline']
+  };
+  const [modeText, modeClass] = modeMap[state.mode] || ['NORMAL', 'mode-normal'];
+  modeEl.textContent = modeText;
+  modeEl.className = 'mode-indicator ' + modeClass;
+
+  // Line numbers
+  let lnHtml = '';
+  for (let i = 0; i < state.textLines.length; i++) {
+    const active = i === state.cursor.row ? ' class="active"' : '';
+    lnHtml += `<div${active}>${i + 1}</div>`;
+  }
+  lnEl.innerHTML = lnHtml;
+
+  // Text content
+  let textHtml = '';
+  const vs = state.visualStart;
+  let vrStart, vrEnd;
+  if (vs && state.mode === 'visual') {
+    vrStart = Math.min(vs.row, state.cursor.row);
+    vrEnd = Math.max(vs.row, state.cursor.row);
+  } else if (vs && state.mode === 'visual-line') {
+    vrStart = vs.row;
+    vrEnd = state.cursor.row;
+  }
+
+  for (let i = 0; i < state.textLines.length; i++) {
+    let line = state.textLines[i];
+    // Search highlights
+    const isSearchHL = state.searchHighlights.includes(i);
+    const isVisual = vrStart !== undefined && i >= Math.min(vrStart, vrEnd) && i <= Math.max(vrStart, vrEnd);
+
+    let lineClass = 'line';
+    if (isVisual) lineClass += ' visual-range';
+    if (isSearchHL) lineClass += ' search-highlight';
+
+    if (i === state.cursor.row && state.mode === 'insert') {
+      // Show cursor as a block in insert mode
+      const before = line.slice(0, state.cursor.col);
+      const at = line.slice(state.cursor.col, state.cursor.col + 1) || ' ';
+      const after = line.slice(state.cursor.col + 1);
+      textHtml += `<div class="${lineClass}">${escapeHtml(before)}<span class="cursor">${escapeHtml(at)}</span>${escapeHtml(after)}</div>`;
+    } else if (i === state.cursor.row && (state.mode === 'normal' || state.mode === 'visual' || state.mode === 'visual-line')) {
+      const before = line.slice(0, state.cursor.col);
+      const at = line.slice(state.cursor.col, state.cursor.col + 1) || ' ';
+      const after = line.slice(state.cursor.col + 1);
+      textHtml += `<div class="${lineClass}">${escapeHtml(before)}<span class="cursor">${escapeHtml(at)}</span>${escapeHtml(after)}</div>`;
+    } else {
+      textHtml += `<div class="${lineClass}">${escapeHtml(line)}</div>`;
+    }
+  }
+  textEl.innerHTML = textHtml;
+
+  // Scroll cursor into view
+  const cursorLine = textEl.querySelector('.cursor');
+  if (cursorLine) {
+    cursorLine.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ============================================================
+// SIMULATOR COMMAND PROCESSING
+// ============================================================
+function handleKey(e) {
+  // Always handle Esc
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (state.mode === 'cmdline') {
+      exitCmdline();
+    } else {
+      state.mode = 'normal';
+      state.visualStart = null;
+      document.getElementById('cmdline').style.display = 'none';
+    }
+    renderSimulator();
+    return;
+  }
+
+  // Handle Ctrl+[ as Escape alternative
+  if (e.key === '[' && e.ctrlKey) {
+    e.preventDefault();
+    if (state.mode === 'cmdline') {
+      exitCmdline();
+    } else {
+      state.mode = 'normal';
+      state.visualStart = null;
+      document.getElementById('cmdline').style.display = 'none';
+    }
+    renderSimulator();
+    return;
+  }
+
+  if (state.mode === 'cmdline') {
+    handleCmdlineKey(e);
+    return;
+  }
+
+  if (state.mode === 'insert') {
+    handleInsertKey(e);
+    return;
+  }
+
+  // NORMAL / VISUAL mode
+  handleNormalKey(e);
+}
+
+function handleNormalKey(e) {
+  const key = e.key;
+  const ctrl = e.ctrlKey;
+  const row = state.cursor.row;
+  const col = state.cursor.col;
+  const line = state.textLines[row] || '';
+
+  // Enter command-line mode
+  if (key === ':' && !ctrl) {
+    e.preventDefault();
+    state.mode = 'cmdline';
+    state.visualStart = null;
+    document.getElementById('cmdline').style.display = 'flex';
+    document.getElementById('cmdInput').value = '';
+    document.getElementById('cmdInput').focus();
+    renderSimulator();
+    return;
+  }
+
+  // Search
+  if (key === '/' && !ctrl) {
+    e.preventDefault();
+    state.mode = 'cmdline';
+    state.visualStart = null;
+    state._searchMode = 'forward';
+    document.getElementById('cmdline').style.display = 'flex';
+    const input = document.getElementById('cmdInput');
+    input.value = '';
+    // Show / prefix
+    const prompt = document.querySelector('.sim-cmdline .prompt');
+    prompt.textContent = '/';
+    input.placeholder = '搜索文本...';
+    input.focus();
+    renderSimulator();
+    return;
+  }
+
+  if (key === '?' && !ctrl && !e.shiftKey) {
+    e.preventDefault();
+    state.mode = 'cmdline';
+    state.visualStart = null;
+    state._searchMode = 'backward';
+    document.getElementById('cmdline').style.display = 'flex';
+    const input = document.getElementById('cmdInput');
+    input.value = '';
+    const prompt = document.querySelector('.sim-cmdline .prompt');
+    prompt.textContent = '?';
+    input.placeholder = '反向搜索...';
+    input.focus();
+    renderSimulator();
+    return;
+  }
+
+  // Move cursor
+  if (key === 'h') { e.preventDefault(); moveCol(-1); }
+  else if (key === 'j') { e.preventDefault(); moveRow(1); }
+  else if (key === 'k') { e.preventDefault(); moveRow(-1); }
+  else if (key === 'l') { e.preventDefault(); moveCol(1); }
+  else if (key === 'w') { e.preventDefault(); moveToNextWord(); }
+  else if (key === 'b') { e.preventDefault(); moveToPrevWord(); }
+  else if (key === 'e') { e.preventDefault(); moveToWordEnd(); }
+  else if (key === 'W') { e.preventDefault(); moveToNextWORD(); }
+  else if (key === 'B') { e.preventDefault(); moveToPrevWORD(); }
+  else if (key === '0') { e.preventDefault(); state.cursor.col = 0; state.cursorColHint = 0; }
+  else if (key === '$') { e.preventDefault(); state.cursor.col = Math.max(0, line.length - 1); state.cursorColHint = Infinity; }
+  else if (key === '^') { e.preventDefault(); state.cursor.col = line.search(/\S/); if (state.cursor.col < 0) state.cursor.col = line.length; state.cursorColHint = state.cursor.col; }
+  else if (key === 'g' && !ctrl) {
+    e.preventDefault();
+    state._ggPending = true;
+    setTimeout(() => { state._ggPending = false; }, 800);
+    return;
+  }
+  else if (key === 'G' && !ctrl) {
+    e.preventDefault();
+    if (state._count) {
+      state.cursor.row = Math.min(state._count - 1, state.textLines.length - 1);
+      state.cursor.row = Math.max(0, state.cursor.row);
+      state._count = null;
+    } else {
+      state.cursor.row = state.textLines.length - 1;
+    }
+    state.cursorColHint = state.cursor.col;
+    clampCursor();
+  }
+  else if (key === 'f' && !ctrl) {
+    e.preventDefault();
+    state._fPending = true;
+    state._fForward = true;
+    return;
+  }
+  else if (key === 'F' && !ctrl) {
+    e.preventDefault();
+    state._fPending = true;
+    state._fForward = false;
+    return;
+  }
+  else if (key === 't' && !ctrl) {
+    e.preventDefault();
+    state._tPending = true;
+    state._tForward = true;
+    return;
+  }
+  else if (key === 'T' && !ctrl) {
+    e.preventDefault();
+    state._tPending = true;
+    state._tForward = false;
+    return;
+  }
+  else if (key === ';' && !ctrl) {
+    e.preventDefault();
+    if (state._lastFind) {
+      const { char, forward, type } = state._lastFind;
+      if (type === 'f') doFindChar(char, forward, 'f');
+      else doFindChar(char, forward, 't');
+    }
+  }
+  else if (key === ',' && !ctrl) {
+    e.preventDefault();
+    if (state._lastFind) {
+      const { char, forward, type } = state._lastFind;
+      if (type === 'f') doFindChar(char, !forward, 'f');
+      else doFindChar(char, !forward, 't');
+    }
+  }
+  else if (key === '%' && !ctrl) {
+    e.preventDefault();
+    const brackets = { '(': ')', ')': '(', '{': '}', '}': '{', '[': ']', ']': '[' };
+    const ch = line[col];
+    if (brackets[ch]) {
+      const target = brackets[ch];
+      const dir = (ch === '(' || ch === '{' || ch === '[') ? 1 : -1;
+      let depth = 0;
+      let r = row, c = col;
+      while (r >= 0 && r < state.textLines.length) {
+        const ln = state.textLines[r];
+        while (c >= 0 && c < ln.length) {
+          if (ln[c] === ch) depth++;
+          else if (ln[c] === target) {
+            depth--;
+            if (depth === 0) {
+              state.cursor.row = r;
+              state.cursor.col = c;
+              state.cursorColHint = c;
+              clampCursor();
+              renderSimulator();
+              return;
+            }
+          }
+          c += dir;
+        }
+        r += dir;
+        c = dir > 0 ? 0 : (state.textLines[r] || '').length - 1;
+        if (c < 0) c = 0;
+      }
+    }
+  }
+  // Handle gg
+  else if (key === 'g' && state._ggPending) {
+    e.preventDefault();
+    state.cursor.row = 0;
+    state.cursor.col = 0;
+    state.cursorColHint = 0;
+    state._ggPending = false;
+  }
+  // Handle f/t/F/T pending character
+  else if (state._fPending) {
+    e.preventDefault();
+    doFindChar(key, state._fForward, 'f');
+    state._fPending = false;
+  }
+  else if (state._tPending) {
+    e.preventDefault();
+    doFindChar(key, state._tForward, 't');
+    state._tPending = false;
+  }
+  // Enter insert mode
+  else if (key === 'i') { e.preventDefault(); enterInsertMode('i'); }
+  else if (key === 'a') { e.preventDefault(); enterInsertMode('a'); }
+  else if (key === 'I') { e.preventDefault(); state.cursor.col = line.search(/\S/); if (state.cursor.col < 0) state.cursor.col = 0; enterInsertMode('i'); }
+  else if (key === 'A') { e.preventDefault(); state.cursor.col = line.length; enterInsertMode('a'); }
+  else if (key === 'o') { e.preventDefault(); openBelow(); }
+  else if (key === 'O') { e.preventDefault(); openAbove(); }
+  // Visual mode
+  else if (key === 'v') { e.preventDefault(); state.mode = 'visual'; state.visualStart = { row, col }; }
+  else if (key === 'V') { e.preventDefault(); state.mode = 'visual-line'; state.visualStart = { row: state.cursor.row, col: 0 }; }
+  // Editing
+  else if (key === 'x') { e.preventDefault(); saveUndo(); deleteChar(); }
+  else if (key === 'X') { e.preventDefault(); saveUndo(); if (col > 0) { state.cursor.col--; deleteChar(); } }
+  else if (key === 'd' && !ctrl) {
+    e.preventDefault();
+    if (state._dPending) {
+      // dd
+      saveUndo();
+      const delRow = state.cursor.row;
+      state.yankBuffer = [state.textLines[delRow]];
+      state.textLines.splice(delRow, 1);
+      if (state.textLines.length === 0) state.textLines = [''];
+      if (state.cursor.row >= state.textLines.length) state.cursor.row = state.textLines.length - 1;
+      clampCursor();
+      state._dPending = false;
+    } else {
+      state._dPending = true;
+      setTimeout(() => { state._dPending = false; }, 800);
+      return;
+    }
+  }
+  else if (key === 'y' && !ctrl) {
+    e.preventDefault();
+    if (state._yPending) {
+      // yy
+      state.yankBuffer = [state.textLines[state.cursor.row]];
+      state._yPending = false;
+    } else {
+      state._yPending = true;
+      setTimeout(() => { state._yPending = false; }, 800);
+      return;
+    }
+  }
+  else if (key === 'p') { e.preventDefault(); saveUndo(); pasteAfter(); }
+  else if (key === 'P') { e.preventDefault(); saveUndo(); pasteBefore(); }
+  else if (key === 'u' && !ctrl) { e.preventDefault(); undo(); }
+  else if (key === 'r' && e.ctrlKey) { e.preventDefault(); redo(); }
+  else if (key === 'n' && !ctrl) {
+    e.preventDefault();
+    if (state.lastSearch) {
+      const forward = state._lastSearchDir !== 'backward';
+      searchNext(state.lastSearch, forward ? 'forward' : 'backward');
+    }
+  }
+  else if (key === 'N' && !ctrl) {
+    e.preventDefault();
+    if (state.lastSearch) {
+      const forward = state._lastSearchDir === 'backward';
+      searchNext(state.lastSearch, forward ? 'forward' : 'backward');
+    }
+  }
+  else if (key === '*' && !ctrl) {
+    e.preventDefault();
+    let word = getWordAtCursor();
+    if (word) {
+      state.lastSearch = escapeRegex(word);
+      state._lastSearchDir = 'forward';
+      searchNext(state.lastSearch, 'forward');
+    }
+  }
+  else if (key === '#' && !ctrl) {
+    e.preventDefault();
+    let word = getWordAtCursor();
+    if (word) {
+      state.lastSearch = escapeRegex(word);
+      state._lastSearchDir = 'backward';
+      searchNext(state.lastSearch, 'backward');
+    }
+  }
+  else if (key === '~' && !ctrl) {
+    e.preventDefault();
+    saveUndo();
+    const ch = line[col];
+    if (ch) {
+      const newCh = ch === ch.toUpperCase() ? ch.toLowerCase() : ch.toUpperCase();
+      state.textLines[row] = line.slice(0, col) + newCh + line.slice(col + 1);
+    }
+  }
+  else if (key === 'J' && !ctrl) {
+    e.preventDefault();
+    saveUndo();
+    if (row + 1 < state.textLines.length) {
+      state.textLines[row] = line + ' ' + state.textLines[row + 1];
+      state.textLines.splice(row + 1, 1);
+    }
+  }
+  // Handle number prefix
+  else if (/^[1-9]\d*$/.test(key)) {
+    e.preventDefault();
+    state._countStr = (state._countStr || '') + key;
+    state._count = parseInt(state._countStr);
+    setTimeout(() => { state._countStr = null; state._count = null; }, 1000);
+    return;
+  }
+  // Handle text objects and motions
+  else if (key === 'c' && !ctrl) {
+    e.preventDefault();
+    state._cPending = true;
+    setTimeout(() => { state._cPending = false; }, 800);
+    return;
+  }
+  else if (state._cPending && key === 'i') {
+    e.preventDefault();
+    state._ciPending = true;
+    state._cPending = false;
+    setTimeout(() => { state._ciPending = false; }, 800);
+    return;
+  }
+  else if (state._ciPending && key === 'w') {
+    e.preventDefault();
+    saveUndo();
+    deleteInnerWord();
+    enterInsertMode('i');
+    state._ciPending = false;
+  }
+  else if (state._dPending) {
+    // dw, d$, etc.
+    e.preventDefault();
+    handleDMotion(key);
+    state._dPending = false;
+  }
+  else if (state._cPending) {
+    // cw, c$, etc.
+    e.preventDefault();
+    handleCMotion(key);
+    state._cPending = false;
+  }
+  else if (state._yPending) {
+    e.preventDefault();
+    handleYMotion(key);
+    state._yPending = false;
+  }
+  else {
+    // Unknown key in normal mode - do nothing
+    return;
+  }
+
+  clampCursor();
+  // Update cursorColHint after movement
+  if (!e.defaultPrevented) {
+    state.cursorColHint = state.cursor.col;
+  }
+  renderSimulator();
+}
+
+function doFindChar(char, forward, type) {
+  const row = state.cursor.row;
+  const line = state.textLines[row] || '';
+  let col = state.cursor.col;
+  let found = -1;
+
+  if (forward) {
+    for (let i = col + 1; i < line.length; i++) {
+      if (line[i] === char) { found = i; break; }
+    }
+  } else {
+    for (let i = col - 1; i >= 0; i--) {
+      if (line[i] === char) { found = i; break; }
+    }
+  }
+
+  if (found >= 0) {
+    state.cursor.col = type === 't' ? (forward ? found - 1 : found + 1) : found;
+    state.cursorColHint = state.cursor.col;
+    state._lastFind = { char, forward, type };
+  }
+}
+
+function searchNext(pattern, direction) {
+  const startRow = state.cursor.row;
+  let r = direction === 'forward' ? startRow : startRow;
+  const delta = direction === 'forward' ? 1 : -1;
+  const regex = new RegExp(pattern, 'i');
+
+  // Skip current position
+  if (direction === 'forward') r++;
+  else r--;
+
+  for (let i = 0; i < state.textLines.length; i++) {
+    if (r < 0) r = state.textLines.length - 1;
+    if (r >= state.textLines.length) r = 0;
+
+    const match = state.textLines[r].match(regex);
+    if (match) {
+      state.cursor.row = r;
+      state.cursor.col = match.index;
+      state.cursorColHint = match.index;
+      highlightAll(pattern);
+      return;
+    }
+    r += delta;
+  }
+}
+
+function highlightAll(pattern) {
+  state.searchHighlights = [];
+  const regex = new RegExp(pattern, 'i');
+  state.textLines.forEach((line, idx) => {
+    if (regex.test(line)) state.searchHighlights.push(idx);
+  });
+}
+
+function getWordAtCursor() {
+  const line = state.textLines[state.cursor.row] || '';
+  const col = state.cursor.col;
+  if (!/\w/.test(line[col])) return null;
+  let start = col, end = col;
+  while (start > 0 && /\w/.test(line[start - 1])) start--;
+  while (end < line.length && /\w/.test(line[end])) end++;
+  return line.slice(start, end);
+}
+
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function deleteInnerWord() {
+  const row = state.cursor.row;
+  const line = state.textLines[row] || '';
+  const col = state.cursor.col;
+  let start = col, end = col;
+
+  if (/\w/.test(line[col])) {
+    while (start > 0 && /\w/.test(line[start - 1])) start--;
+    while (end < line.length && /\w/.test(line[end])) end++;
+  } else {
+    while (start > 0 && !/\w/.test(line[start - 1]) && line[start - 1] !== ' ') start--;
+    while (end < line.length && !/\w/.test(line[end]) && line[end] !== ' ') end++;
+  }
+  state.textLines[row] = line.slice(0, start) + line.slice(end);
+  state.cursor.col = start;
+}
+
+function handleDMotion(key) {
+  saveUndo();
+  const row = state.cursor.row;
+  const line = state.textLines[row] || '';
+  const col = state.cursor.col;
+
+  if (key === 'w') {
+    let end = col;
+    while (end < line.length && /\w/.test(line[end])) end++;
+    while (end < line.length && !/\w/.test(line[end])) end++;
+    state.yankBuffer = [line.slice(col, end)];
+    state.textLines[row] = line.slice(0, col) + line.slice(end);
+  } else if (key === '$') {
+    state.yankBuffer = [line.slice(col)];
+    state.textLines[row] = line.slice(0, col);
+  } else if (key === '0') {
+    state.yankBuffer = [line.slice(0, col + 1)];
+    state.textLines[row] = line.slice(col + 1);
+    state.cursor.col = 0;
+  }
+}
+
+function handleCMotion(key) {
+  saveUndo();
+  const row = state.cursor.row;
+  const line = state.textLines[row] || '';
+  const col = state.cursor.col;
+
+  if (key === 'w') {
+    let end = col;
+    while (end < line.length && /\w/.test(line[end])) end++;
+    while (end < line.length && !/\w/.test(line[end])) end++;
+    state.textLines[row] = line.slice(0, col) + line.slice(end);
+    enterInsertMode('i');
+  } else if (key === '$' || key === 'C') {
+    state.textLines[row] = line.slice(0, col);
+    enterInsertMode('a');
+  }
+}
+
+function handleYMotion(key) {
+  const row = state.cursor.row;
+  const line = state.textLines[row] || '';
+  const col = state.cursor.col;
+
+  if (key === 'w') {
+    let end = col;
+    while (end < line.length && /\w/.test(line[end])) end++;
+    while (end < line.length && !/\w/.test(line[end])) end++;
+    state.yankBuffer = [line.slice(col, end)];
+  } else if (key === '$') {
+    state.yankBuffer = [line.slice(col)];
+  }
+}
+
+function enterInsertMode(from) {
+  if (from === 'a') {
+    const line = state.textLines[state.cursor.row] || '';
+    if (state.cursor.col < line.length) state.cursor.col++;
+  }
+  state.mode = 'insert';
+  state.visualStart = null;
+}
+
+function openBelow() {
+  saveUndo();
+  state.textLines.splice(state.cursor.row + 1, 0, '');
+  state.cursor.row++;
+  state.cursor.col = 0;
+  state.cursorColHint = 0;
+  state.mode = 'insert';
+}
+
+function openAbove() {
+  saveUndo();
+  state.textLines.splice(state.cursor.row, 0, '');
+  state.cursor.col = 0;
+  state.cursorColHint = 0;
+  state.mode = 'insert';
+}
+
+function deleteChar() {
+  const row = state.cursor.row;
+  const line = state.textLines[row] || '';
+  state.textLines[row] = line.slice(0, state.cursor.col) + line.slice(state.cursor.col + 1);
+}
+
+function pasteAfter() {
+  if (state.yankBuffer.length === 0) return;
+  const row = state.cursor.row;
+  if (state.yankBuffer.length === 1 && state.yankBuffer[0].indexOf('\n') < 0) {
+    // Character paste
+    const line = state.textLines[row] || '';
+    state.textLines[row] = line.slice(0, state.cursor.col + 1) + state.yankBuffer[0] + line.slice(state.cursor.col + 1);
+    state.cursor.col += state.yankBuffer[0].length;
+  } else {
+    // Line paste
+    const lines = state.yankBuffer;
+    state.textLines.splice(row + 1, 0, ...lines);
+    state.cursor.row += lines.length;
+    state.cursor.col = 0;
+  }
+}
+
+function pasteBefore() {
+  if (state.yankBuffer.length === 0) return;
+  const row = state.cursor.row;
+  if (state.yankBuffer.length === 1 && state.yankBuffer[0].indexOf('\n') < 0) {
+    const line = state.textLines[row] || '';
+    state.textLines[row] = line.slice(0, state.cursor.col) + state.yankBuffer[0] + line.slice(state.cursor.col);
+    state.cursor.col += state.yankBuffer[0].length;
+  } else {
+    state.textLines.splice(row, 0, ...state.yankBuffer);
+    state.cursor.col = 0;
+  }
+}
+
+function undo() {
+  if (state.undoStack.length === 0) return;
+  state.redoStack.push({
+    textLines: [...state.textLines],
+    cursor: { ...state.cursor }
+  });
+  const snapshot = state.undoStack.pop();
+  state.textLines = snapshot.textLines;
+  state.cursor = snapshot.cursor;
+  clampCursor();
+}
+
+function redo() {
+  if (state.redoStack.length === 0) return;
+  state.undoStack.push({
+    textLines: [...state.textLines],
+    cursor: { ...state.cursor }
+  });
+  const snapshot = state.redoStack.pop();
+  state.textLines = snapshot.textLines;
+  state.cursor = snapshot.cursor;
+  clampCursor();
+}
+
+function saveUndo() {
+  state.undoStack.push({
+    textLines: [...state.textLines],
+    cursor: { ...state.cursor }
+  });
+  state.redoStack = [];
+}
+
+// ============================================================
+// INSERT MODE
+// ============================================================
+function handleInsertKey(e) {
+  const key = e.key;
+  const row = state.cursor.row;
+  const col = state.cursor.col;
+  const line = state.textLines[row] || '';
+
+  if (key === 'Backspace') {
+    e.preventDefault();
+    saveUndo();
+    if (col > 0) {
+      state.textLines[row] = line.slice(0, col - 1) + line.slice(col);
+      state.cursor.col--;
+    } else if (row > 0) {
+      // Merge with previous line
+      const prevLen = state.textLines[row - 1].length;
+      state.textLines[row - 1] += line;
+      state.textLines.splice(row, 1);
+      state.cursor.row = row - 1;
+      state.cursor.col = prevLen;
+    }
+  } else if (key === 'Enter') {
+    e.preventDefault();
+    saveUndo();
+    const after = line.slice(col);
+    state.textLines[row] = line.slice(0, col);
+    state.textLines.splice(row + 1, 0, after);
+    state.cursor.row++;
+    state.cursor.col = 0;
+  } else if (key === 'Tab') {
+    e.preventDefault();
+    saveUndo();
+    state.textLines[row] = line.slice(0, col) + '  ' + line.slice(col);
+    state.cursor.col += 2;
+  } else if (key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    e.preventDefault();
+    saveUndo();
+    state.textLines[row] = line.slice(0, col) + key + line.slice(col);
+    state.cursor.col++;
+  }
+
+  state.cursorColHint = state.cursor.col;
+  clampCursor();
+  renderSimulator();
+}
+
+// ============================================================
+// COMMAND-LINE MODE
+// ============================================================
+function handleCmdlineKey(e) {
+  const input = document.getElementById('cmdInput');
+
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const cmd = input.value.trim();
+    executeCmd(cmd);
+    exitCmdline();
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    exitCmdline();
+  }
+}
+
+function exitCmdline() {
+  state.mode = 'normal';
+  state._searchMode = null;
+  document.getElementById('cmdline').style.display = 'none';
+  const prompt = document.querySelector('.sim-cmdline .prompt');
+  prompt.textContent = ':';
+  document.getElementById('cmdInput').placeholder = '输入命令...';
+  document.getElementById('simText').focus();
+  renderSimulator();
+}
+
+function executeCmd(cmd) {
+  // Handle search from / or ?
+  if (state._searchMode) {
+    if (cmd.length > 0) {
+      state.lastSearch = escapeRegex(cmd);
+      state._lastSearchDir = state._searchMode;
+      highlightAll(escapeRegex(cmd));
+      searchNext(escapeRegex(cmd), state._searchMode);
+    }
+    state._searchMode = null;
+    return;
+  }
+
+  // :w :q :wq :q! etc
+  if (cmd === 'w' || cmd === 'write') {
+    // Simulate save
+    const evt = new CustomEvent('vim-cmd', { detail: { cmd: 'w', msg: '文件已"保存"（模拟）' } });
+    document.dispatchEvent(evt);
+  } else if (cmd === 'q' || cmd === 'quit') {
+    const evt = new CustomEvent('vim-cmd', { detail: { cmd: 'q', msg: '模拟退出（在真实 Vim 中这会关闭编辑器）' } });
+    document.dispatchEvent(evt);
+  } else if (cmd === 'wq' || cmd === 'x') {
+    const evt = new CustomEvent('vim-cmd', { detail: { cmd: 'wq', msg: '已"保存并退出"（模拟）' } });
+    document.dispatchEvent(evt);
+  } else if (cmd === 'q!') {
+    const evt = new CustomEvent('vim-cmd', { detail: { cmd: 'q!', msg: '强制退出（模拟）' } });
+    document.dispatchEvent(evt);
+  } else if (/^\d+$/.test(cmd)) {
+    // Go to line number
+    const lineNum = parseInt(cmd);
+    if (lineNum > 0 && lineNum <= state.textLines.length) {
+      state.cursor.row = lineNum - 1;
+      state.cursor.col = 0;
+      state.cursorColHint = 0;
+      clampCursor();
+    }
+  } else if (cmd.startsWith('nohl')) {
+    state.searchHighlights = [];
+    state.lastSearch = '';
+  } else if (cmd.startsWith('set ')) {
+    // Simulate set commands
+    const setting = cmd.slice(4).trim();
+    if (setting === 'number' || setting === 'nu') {
+      // Already showing
+    }
+  } else if (cmd.startsWith('reg')) {
+    // Show registers (simplified)
+  }
+
+  state._searchMode = null;
+}
+
+// ============================================================
+// UTILITY
+// ============================================================
+function moveRow(delta) {
+  state.cursor.row += delta;
+  state.cursor.row = Math.max(0, Math.min(state.textLines.length - 1, state.cursor.row));
+  const line = state.textLines[state.cursor.row] || '';
+  state.cursor.col = Math.min(state.cursorColHint || state.cursor.col, line.length);
+}
+
+function moveCol(delta) {
+  state.cursor.col += delta;
+  state.cursor.col = Math.max(0, Math.min((state.textLines[state.cursor.row] || '').length, state.cursor.col));
+  state.cursorColHint = state.cursor.col;
+}
+
+function moveToNextWord() {
+  const row = state.cursor.row;
+  const line = state.textLines[row] || '';
+  let col = state.cursor.col;
+  // Skip current word
+  while (col < line.length && /\w/.test(line[col])) col++;
+  // Skip whitespace/punctuation
+  while (col < line.length && !/\w/.test(line[col])) col++;
+  if (col < line.length || row + 1 < state.textLines.length) {
+    if (col >= line.length) {
+      state.cursor.row++;
+      col = 0;
+      const nextLine = state.textLines[state.cursor.row] || '';
+      while (col < nextLine.length && !/\w/.test(nextLine[col])) col++;
+    }
+    state.cursor.col = col;
+    state.cursorColHint = col;
+  }
+}
+
+function moveToNextWORD() {
+  const row = state.cursor.row;
+  const line = state.textLines[row] || '';
+  let col = state.cursor.col;
+  while (col < line.length && line[col] !== ' ' && line[col] !== '\t') col++;
+  while (col < line.length && (line[col] === ' ' || line[col] === '\t')) col++;
+  if (col < line.length || row + 1 < state.textLines.length) {
+    if (col >= line.length) {
+      state.cursor.row++;
+      col = 0;
+      const nextLine = state.textLines[state.cursor.row] || '';
+      while (col < nextLine.length && (nextLine[col] === ' ' || nextLine[col] === '\t')) col++;
+    }
+    state.cursor.col = col;
+    state.cursorColHint = col;
+  }
+}
+
+function moveToPrevWord() {
+  let row = state.cursor.row;
+  let col = state.cursor.col - 1;
+  if (col < 0) {
+    if (row > 0) {
+      row--;
+      col = (state.textLines[row] || '').length - 1;
+      if (col < 0) col = 0;
+      state.cursor.row = row;
+      state.cursor.col = col;
+      state.cursorColHint = col;
+    }
+    return;
+  }
+  const line = state.textLines[row] || '';
+  while (col >= 0 && !/\w/.test(line[col])) col--;
+  while (col >= 0 && /\w/.test(line[col])) col--;
+  state.cursor.col = col + 1;
+  state.cursorColHint = state.cursor.col;
+}
+
+function moveToPrevWORD() {
+  let row = state.cursor.row;
+  let col = state.cursor.col - 1;
+  if (col < 0) {
+    if (row > 0) {
+      row--;
+      col = (state.textLines[row] || '').length - 1;
+      if (col < 0) col = 0;
+      state.cursor.row = row;
+      state.cursor.col = col;
+      state.cursorColHint = col;
+    }
+    return;
+  }
+  const line = state.textLines[row] || '';
+  while (col >= 0 && (line[col] === ' ' || line[col] === '\t')) col--;
+  while (col >= 0 && line[col] !== ' ' && line[col] !== '\t') col--;
+  state.cursor.col = col + 1;
+  state.cursorColHint = state.cursor.col;
+}
+
+function moveToWordEnd() {
+  const row = state.cursor.row;
+  const line = state.textLines[row] || '';
+  let col = state.cursor.col;
+  if (col < line.length && /\w/.test(line[col])) {
+    while (col < line.length && /\w/.test(line[col])) col++;
+    state.cursor.col = col - 1;
+  } else {
+    while (col < line.length && !/\w/.test(line[col])) col++;
+    while (col < line.length && /\w/.test(line[col])) col++;
+    state.cursor.col = col - 1;
+  }
+  state.cursorColHint = state.cursor.col;
+}
+
+function clampCursor() {
+  if (state.cursor.row < 0) state.cursor.row = 0;
+  if (state.cursor.row >= state.textLines.length) state.cursor.row = state.textLines.length - 1;
+  const line = state.textLines[state.cursor.row] || '';
+  if (state.cursor.col < 0) state.cursor.col = 0;
+  if (state.cursor.col > line.length) state.cursor.col = line.length;
+}
+
+// ============================================================
+// STARTUP
+// ============================================================
+document.addEventListener('DOMContentLoaded', init);
+
+// Show a brief flash message when command is executed
+document.addEventListener('vim-cmd', (e) => {
+  const simHelp = document.getElementById('simHelp');
+  const oldText = simHelp.innerHTML;
+  simHelp.innerHTML = `<span style="color:var(--green);">${e.detail.msg}</span>`;
+  setTimeout(() => { simHelp.innerHTML = oldText; }, 1500);
+});
+</script>
+</body>
+</html>
